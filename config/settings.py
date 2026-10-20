@@ -155,3 +155,8 @@ if os.environ.get('REDIS_URL'):
     }}
 else:  # développement sans Redis
     CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
+
+# Optimisation test : hacheur rapide (MD5) uniquement en mode test
+import sys
+if "test" in sys.argv:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
