@@ -1,0 +1,20 @@
+{
+  "source_version": "CALIBRATION_DESCRIPTION_2026_11",
+  "valid_from": "2026-11-05",
+  "valid_to": null,
+  "source_url": "",
+  "records": [
+    {
+      "seuil_longueur": 4,
+      "formules_standard": [
+        "\\bSAID\\s+TO\\s+CONTAIN\\b",
+        "\\bSTC\\b",
+        "\\bSLAC\\b",
+        "\\bSHIPPER['’]?S\\s+LOAD\\s+AND\\s+COUNT\\b",
+        "\\b\\d+\\s*[Xx]\\s*\\d{2}\\b",
+        "\\bPACKAGES?\\s+IN\\s+TOTAL\\b"
+      ],
+      "mots_precis_courts": ["RICE", "SUGAR", "CEMENT"]
+    }
+  ]
+}

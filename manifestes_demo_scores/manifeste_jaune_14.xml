@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Interchanges id="INT-MARITRUST-DEMO-JAUNE-14" from="APLFW" to="ANTASER">
+  <MessageSet id="MSG-MARITRUST-DEMO-JAUNE-14" date="02/12/2026 10:50:00">
+    <Messages>
+      <Notification id="DAD-MARITRUST-DEMO-JAUNE-14" type="DAD" action="CREATE">
+        <liste-apd>
+          <apd>
+            <reference-mani sic="APD-JAUNE-14" />
+            <voyage-mani atp="VOYAGE-JAUNE-14" sic="DEMO-014" />
+            <navire-mani nom="Navire fictif de demonstration 014" pav="FR" lloyd="9000144" />
+            <principal-mani-lieu>
+              <principal-mani type="BL" arm="DEMO" num="DEMO-JAUNE-14" sic="BL-014">
+                <equipement-mani id="DM014C1" tare="3700" nb="1" code="45G1" poids="18500">
+                  <lmarchandise-mani sic="DEMO-JAUNE-14-MARCH-002" eqd="DM014C1" nb="20" code="PK" poids="14800" poidsnet="14800">
+                    <description>FAK</description>
+                  </lmarchandise-mani>
+                  <dgx-mani classe="3" un="1263" />
+                </equipement-mani>
+                <lieux-mani first="FRMRS" last="TNRDS" pod="TNRDS" lastpod="TNRDS" fin="TGLFW" />
+                <shipper-mani ids="DEMO-JAUNE-14-EXP-002" nameaddress1="Exportateur fictif" />
+                <consignee-mani ids="DEMO-JAUNE-14-DEST-002" nameaddress1="Importateur fictif" />
+                <notifyOne-mani ids="DEMO-JAUNE-14-NOTIFY-002" name1="Consignataire fictif" />
+              </principal-mani>
+              </principal-mani-lieu>
+          </apd>
+        </liste-apd>
+      </Notification>
+    </Messages>
+  </MessageSet>
+</Interchanges>

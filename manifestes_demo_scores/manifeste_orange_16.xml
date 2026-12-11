@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Interchanges id="INT-MARITRUST-DEMO-ORANGE-16" from="APLFW" to="ANTASER">
+  <MessageSet id="MSG-MARITRUST-DEMO-ORANGE-16" date="02/12/2026 10:50:00">
+    <Messages>
+      <Notification id="DAD-MARITRUST-DEMO-ORANGE-16" type="DAD" action="CREATE">
+        <liste-apd>
+          <apd>
+            <reference-mani sic="APD-ORANGE-16" />
+            <voyage-mani atp="VOYAGE-ORANGE-16" sic="DEMO-031" />
+            <navire-mani nom="Navire fictif de demonstration 031" pav="FR" lloyd="9000314" />
+            <principal-mani-lieu>
+              <principal-mani type="BL" arm="DEMO" num="DEMO-ORANGE-16" sic="BL-031">
+                <equipement-mani id="DM031C1" tare="3700" nb="1" code="45G1" poids="12100">
+                  <lmarchandise-mani sic="DEMO-ORANGE-16-MARCH-003" eqd="DM031C1" nb="5" code="PK" poids="8400" poidsnet="8400">
+                    <description>FAK</description>
+                  </lmarchandise-mani>
+                  <dgx-mani classe="2" un="1950" />
+                </equipement-mani>
+                <lieux-mani first="FRMRS" last="TNRDS" pod="TNRDS" lastpod="TNRDS" fin="TGLFW" />
+                <shipper-mani ids="DEMO-ORANGE-16-EXP-003" nameaddress1="Exportateur fictif" />
+                <consignee-mani ids="DEMO-ORANGE-16-DEST-003" nameaddress1="TO ORDER" />
+              </principal-mani>
+              </principal-mani-lieu>
+          </apd>
+        </liste-apd>
+      </Notification>
+    </Messages>
+  </MessageSet>
+</Interchanges>

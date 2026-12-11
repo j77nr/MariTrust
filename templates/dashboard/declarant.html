@@ -1,8 +1,178 @@
 {% extends "base.html" %}
-{% block titre %}Espace déclarant · MariTrust{% endblock %}
+{% block titre %}Mes manifestes · MariTrust{% endblock %}
 {% block contenu %}
-<h1 class="h3">Espace déclarant</h1>
-<p class="text-muted">Soumettez vos déclarations anticipées et suivez leur traitement.</p>
-<a class="btn btn-primary me-2" href="{% url 'declarations:creer_declaration' %}">Nouvelle déclaration</a>
-<a class="btn btn-outline-primary" href="{% url 'declarations:mes_declarations' %}">Mes déclarations</a>
+<div class="mt-page-heading">
+  <div>
+    <div class="small text-secondary mb-2"><i class="bi bi-shield-check me-1"></i> Espace sécurisé MariTrust</div>
+    <h1 class="h2 fw-semibold mb-1">Mes manifestes</h1>
+    <p class="text-secondary mb-0">Déposez les fichiers ANTASER de votre société et suivez leur traitement.</p>
+  </div>
+  <div class="d-flex align-items-center gap-3 flex-wrap">
+    <span class="mt-company-label"><i class="bi bi-building me-2" aria-hidden="true"></i>{{ user.societe.nom }}</span>
+    <a class="btn mt-btn-primary" href="{% url 'declarations:televerser_manifeste' %}">
+      <i class="bi bi-upload me-2" aria-hidden="true"></i>Téléverser un manifeste
+    </a>
+  </div>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert" data-auto-dismiss="6000">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+  </div>
+  {% endfor %}
+{% endif %}
+
+{% if imports_en_cours %}
+<div class="alert alert-info d-flex align-items-center gap-2" role="status" data-import-live-banner>
+  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+  <span>Traitement en cours. La progression est actualisée sans recharger cette page.</span>
+</div>
+{% endif %}
+
+<p class="visually-hidden" data-partial-status aria-live="polite"></p>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <section class="mt-panel mt-stat-card">
+      <span>Manifestes reçus</span>
+      <strong>{{ nombre_manifestes }}</strong>
+      <small>pour {{ user.societe.nom }}</small>
+    </section>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <section class="mt-panel mt-stat-card">
+      <span>À vérifier</span>
+      <strong>{{ imports_partiels }}</strong>
+      <small>imports avec erreurs localisées</small>
+    </section>
+  </div>
+</div>
+
+<section id="declarant-manifestes-list" class="mt-panel mt-recent-list" aria-labelledby="recent-imports-title" data-partial-targets="#declarant-manifestes-list">
+  <header class="mt-panel-header">
+    <div>
+      <h2 class="h6 fw-semibold mb-1" id="recent-imports-title">Historique de mes dépôts</h2>
+      <p class="small text-secondary mb-0">Le statut concerne le traitement du fichier, jamais une décision de contrôle.</p>
+    </div>
+  </header>
+  {% for manifeste in manifestes_recents %}
+  <div class="mt-recent-row" data-import-row data-import-id="{{ manifeste.pk }}">
+    <span class="mt-recent-icon"><i class="bi bi-filetype-xml" aria-hidden="true"></i></span>
+    <div class="flex-grow-1 min-w-0">
+      <p class="small fw-semibold text-truncate mb-1">{{ manifeste.nom_fichier }}</p>
+      <p class="small text-secondary mb-0">
+        Reçu le {{ manifeste.recu_le|date:"d/m/Y H:i" }} · {{ manifeste.nombre_bl }} BL
+        {% if manifeste.nombre_anomalies_import %} · {{ manifeste.nombre_anomalies_import }} anomalie{{ manifeste.nombre_anomalies_import|pluralize }} d’import{% endif %}
+      </p>
+      {% if manifeste.traitement %}
+      <p class="small text-secondary mb-0" data-import-progression aria-live="polite">
+        {% if manifeste.traitement.statut == "en_attente" %}En file d’attente{% else %}{{ manifeste.traitement.phase }}{% endif %}{% if manifeste.traitement.bl_total %} · {{ manifeste.traitement.bl_traites }}/{{ manifeste.traitement.bl_total }} BL évalué{{ manifeste.traitement.bl_total|pluralize }}{% endif %}
+      </p>
+      <div class="progress mt-import-progress{% if not manifeste.traitement.bl_total %} d-none{% endif %}" data-import-progress-wrap role="progressbar" aria-label="Progression du traitement de {{ manifeste.nom_fichier }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{% if manifeste.traitement.bl_total %}{% widthratio manifeste.traitement.bl_traites manifeste.traitement.bl_total 100 %}{% else %}0{% endif %}">
+        <div class="progress-bar" data-import-progress-bar style="width: {% if manifeste.traitement.bl_total %}{% widthratio manifeste.traitement.bl_traites manifeste.traitement.bl_total 100 %}{% else %}0{% endif %}%"></div>
+      </div>
+      {% endif %}
+      <a class="small fw-semibold text-decoration-none{% if not manifeste.nombre_anomalies_import %} d-none{% endif %}" data-import-errors-link href="{% url 'erreurs_import_declarant' manifeste.pk %}">Consulter les anomalies d’import <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <span class="mt-status-badge mt-status-{% if manifeste.traitement and manifeste.traitement.statut == 'en_attente' or manifeste.traitement and manifeste.traitement.statut == 'en_cours' %}{{ manifeste.traitement.statut }}{% else %}{{ manifeste.statut }}{% endif %}" data-import-status>{% if manifeste.traitement and manifeste.traitement.statut == 'en_attente' or manifeste.traitement and manifeste.traitement.statut == 'en_cours' %}{{ manifeste.traitement.get_statut_display }}{% else %}{{ manifeste.get_statut_display }}{% endif %}</span>
+  </div>
+  {% empty %}
+  <div class="mt-empty-state">
+    <span class="mt-empty-icon"><i class="bi bi-cloud-arrow-up"></i></span>
+    <h3 class="h6 fw-semibold mt-3">Aucun manifeste reçu</h3>
+    <p class="small text-secondary mb-3">Téléversez un fichier ANTASER XML pour démarrer son traitement.</p>
+    <a class="btn mt-btn-primary btn-sm" href="{% url 'declarations:televerser_manifeste' %}">Téléverser un manifeste</a>
+  </div>
+  {% endfor %}
+  {% if manifestes_page.paginator.num_pages > 1 %}
+  <nav class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 border-top" aria-label="Pagination de l’historique">
+    <span class="small text-secondary">Page {{ manifestes_page.number }} sur {{ manifestes_page.paginator.num_pages }}</span>
+    <div class="d-flex gap-2">
+      {% if manifestes_page.has_previous %}
+      <a class="btn btn-sm btn-light" href="?page={{ manifestes_page.previous_page_number }}" rel="prev" data-partial-link>Précédent</a>
+      {% endif %}
+      {% if manifestes_page.has_next %}
+      <a class="btn btn-sm btn-light" href="?page={{ manifestes_page.next_page_number }}" rel="next" data-partial-link>Suivant</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+{% if imports_en_cours %}
+<script>
+  (() => {
+    const endpoint = "{% url 'etat_imports_declarant' %}";
+    const banner = document.querySelector("[data-import-live-banner]");
+    let derniereMiseAJour = true;
+
+    const texteProgression = (item) => {
+      if (item.statut === "en_attente") {
+        return item.position_file
+          ? `En file d’attente · position ${item.position_file}`
+          : "En file d’attente";
+      }
+      if (item.statut === "en_cours" && item.bl_total) {
+        return `${item.phase} · ${item.bl_traites}/${item.bl_total} BL évalués (${item.progression} %)`;
+      }
+      if (item.statut === "echec") return "Traitement interrompu. Consultez les anomalies d’import.";
+      return item.phase || item.statut_libelle;
+    };
+
+    const mettreAJourLigne = (item) => {
+      const ligne = document.querySelector(`[data-import-id="${item.id}"]`);
+      if (!ligne) return;
+      const progression = ligne.querySelector("[data-import-progression]");
+      if (progression) progression.textContent = texteProgression(item);
+
+      const statut = ligne.querySelector("[data-import-status]");
+      if (statut) {
+        statut.className = `mt-status-badge mt-status-${item.statut_affichage}`;
+        statut.textContent = item.statut_affichage_libelle;
+      }
+
+      const jauge = ligne.querySelector("[data-import-progress-wrap]");
+      const barre = ligne.querySelector("[data-import-progress-bar]");
+      if (jauge && barre && item.progression !== null) {
+        jauge.classList.remove("d-none");
+        jauge.setAttribute("aria-valuenow", item.progression);
+        barre.style.width = `${item.progression}%`;
+      }
+
+      const anomalies = ligne.querySelector("[data-import-errors-link]");
+      if (anomalies && item.anomalies) anomalies.classList.remove("d-none");
+    };
+
+    const actualiser = async () => {
+      try {
+        const reponse = await fetch(endpoint, { headers: { Accept: "application/json" } });
+        if (!reponse.ok) throw new Error("État indisponible");
+        const etat = await reponse.json();
+        etat.imports.forEach(mettreAJourLigne);
+
+        if (etat.imports_en_cours) {
+          window.setTimeout(actualiser, 2500);
+          return;
+        }
+        if (derniereMiseAJour) {
+          derniereMiseAJour = false;
+          if (banner) {
+            banner.className = "alert alert-success d-flex align-items-center gap-2";
+            banner.innerHTML = '<i class="bi bi-check-circle" aria-hidden="true"></i><span>Tous les imports en cours sont terminés.</span>';
+          }
+          // Un seul rechargement final met à jour les compteurs et les anomalies.
+          window.setTimeout(() => window.location.reload(), 1200);
+        }
+      } catch (_) {
+        // Le prochain cycle reprend seul : aucune interaction utilisateur n'est perdue.
+        window.setTimeout(actualiser, 5000);
+      }
+    };
+
+    window.setTimeout(actualiser, 800);
+  })();
+</script>
+{% endif %}
 {% endblock %}

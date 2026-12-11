@@ -1,26 +1,67 @@
-{% extends "base.html" %}
-{% block titre %}Connexion · MariTrust{% endblock %}
-{% block contenu %}
-<div class="row justify-content-center">
-  <div class="col-md-5 col-lg-4">
-    <div class="card shadow-sm mt-4">
-      <div class="card-body p-4">
-        <h1 class="h4 mb-1">Connexion</h1>
-        <p class="text-muted small mb-4">Identifiez-vous pour accéder à votre espace.</p>
-        {% if form.errors %}<div class="alert alert-danger py-2">Identifiants incorrects.</div>{% endif %}
-        <form method="post">{% csrf_token %}
-          <div class="mb-3">
-            <label class="form-label" for="id_username">Nom d'utilisateur</label>
-            <input class="form-control" type="text" name="username" id="id_username" autofocus required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="id_password">Mot de passe</label>
-            <input class="form-control" type="password" name="password" id="id_password" required>
-          </div>
-          <button class="btn btn-primary w-100" style="background:var(--marine);border-color:var(--marine)">Se connecter</button>
-        </form>
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion · MariTrust</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/maritrust.css' %}" rel="stylesheet">
+</head>
+<body>
+  <div class="login-shell">
+    <aside class="login-aside">
+      <div class="login-aside-copy visually-hidden">
+        <p>MariTrust</p>
+        <h1>Une vision claire du risque avant l’arrivée</h1>
+        <p>Anticipez les risques liés aux déclarations de cargaison et prenez les bonnes décisions au bon moment.</p>
       </div>
-    </div>
+    </aside>
+
+    <main class="login-main">
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="login-mobile-brand d-md-none">
+          <span class="mt-vigie-wave" aria-hidden="true">〰</span>
+          MariTrust
+        </div>
+        <div class="login-lock" aria-hidden="true"><i class="bi bi-lock"></i></div>
+        <p class="login-form-eyebrow">Votre espace MariTrust</p>
+        <h2 class="login-title" id="login-title">Bienvenue à bord.</h2>
+        <p class="login-subtitle">Ravi de vous retrouver. Connectez-vous à votre compte.</p>
+
+        {% if form.errors %}
+        <div class="alert alert-danger py-2" role="alert">Identifiants incorrects. Vérifiez votre nom d’utilisateur et votre mot de passe.</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+          <div class="mb-3">
+            <label class="form-label login-field-label" for="{{ form.username.id_for_label }}">Nom d’utilisateur</label>
+            <div class="login-input-wrap">
+              <i class="bi bi-person" aria-hidden="true"></i>
+              <input class="form-control login-input" type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:'' }}" placeholder="Saisissez votre identifiant" autocomplete="username" autofocus required>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label login-field-label" for="{{ form.password.id_for_label }}">Mot de passe</label>
+            <div class="login-input-wrap">
+              <i class="bi bi-lock" aria-hidden="true"></i>
+              <input class="form-control login-input" type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}" placeholder="Saisissez votre mot de passe" autocomplete="current-password" required>
+              <button class="login-password-toggle" type="button" data-password-toggle data-target="{{ form.password.id_for_label }}" aria-label="Afficher le mot de passe" aria-pressed="false">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <button class="btn mt-btn-primary w-100 py-2" type="submit">Se connecter <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></button>
+        </form>
+      </section>
+    </main>
   </div>
-</div>
-{% endblock %}
+  <script src="{% static 'js/maritrust.js' %}"></script>
+</body>
+</html>

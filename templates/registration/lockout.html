@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accès temporairement suspendu · MariTrust</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/maritrust.css' %}" rel="stylesheet">
+</head>
+<body>
+  <div class="login-shell">
+    <aside class="login-aside">
+      <a class="mt-brand login-aside-brand text-decoration-none" href="{% url 'login' %}" aria-label="MariTrust">
+        <span class="mt-vigie-wave" aria-hidden="true">〰</span>
+        <strong>MariTrust</strong>
+      </a>
+    </aside>
+
+    <main class="login-main">
+      <div class="login-mobile-brand d-md-none">
+        <span class="mt-vigie-wave" aria-hidden="true">〰</span>
+        MariTrust
+      </div>
+      <section class="login-lockout-panel" role="alert" aria-labelledby="lockout-title">
+        <div class="login-lockout-icon" aria-hidden="true">
+          <i class="bi bi-shield-lock"></i>
+        </div>
+        <p class="login-form-eyebrow">Protection de l’accès</p>
+        <h1 class="login-title" id="lockout-title">Connexion temporairement suspendue</h1>
+        <p class="login-subtitle">
+          Trop de tentatives de connexion ont été détectées. Pour protéger votre compte,
+          les connexions sont momentanément suspendues.
+        </p>
+        <div class="login-lockout-note">
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          <p>Veuillez patienter avant de réessayer. Si le problème persiste, contactez l’administrateur.</p>
+        </div>
+        <a class="btn mt-btn-primary w-100 py-2" href="{% url 'login' %}">
+          Retour à la connexion
+          <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+        </a>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

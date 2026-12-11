@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block titre %}Constat PSC · {{ bl.numero_bl }} · MariTrust{% endblock %}
+
+{% block contenu %}
+<section class="mt-control-hero">
+  <div>
+    <p class="mt-eyebrow">Constat manuel · informatif</p>
+    <h1>Vérification Equasis — {{ bl.numero_bl }}</h1>
+    <p>BL lié au navire IMO {{ bl.avis_prealable.navire.numero_imo|default:"non renseigné" }}. Ces constats sont conservés à titre informatif et restent hors score.</p>
+  </div>
+  <div class="mt-control-actions">
+    <a class="btn btn-outline-secondary" href="{{ retour_url }}" data-history-back><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>RETOUR</a>
+    <a class="btn btn-outline-primary" href="{{ equasis_url }}" target="_blank" rel="noopener noreferrer">Ouvrir Equasis <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+  </div>
+</section>
+
+{% if messages %}
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags|default:'info' }}" role="status" data-auto-dismiss="6000">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<section class="row g-4">
+  <div class="col-lg-5">
+    <article class="mt-panel p-4">
+      <header class="mb-3">
+        <h2 class="h4">Consigner une consultation</h2>
+        <p class="text-muted mb-0">Saisissez un résumé structuré, pas de copie de fiche ou de texte Equasis.</p>
+      </header>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="alert alert-info py-2">Une information absente ou inaccessible ne constitue pas un signal négatif et n'influence pas le score.</div>
+        <button type="submit" class="btn btn-primary">Enregistrer le constat</button>
+      </form>
+    </article>
+  </div>
+
+  <div class="col-lg-7">
+    <article class="mt-panel p-4">
+      <header class="mb-3">
+        <h2 class="h4">Historique des constats</h2>
+        <p class="text-muted mb-0">Journal append-only — les constats antérieurs ne sont pas remplacés.</p>
+      </header>
+      {% for observation in observations %}
+      <section class="border rounded p-3 mb-3">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <strong>{{ observation.get_constat_psc_display }}</strong>
+          <span class="badge text-bg-secondary">Informatif · hors score</span>
+        </div>
+        <dl class="row mb-0 mt-2">
+          <dt class="col-sm-5">Correspondance IMO</dt><dd class="col-sm-7">{{ observation.get_correspondance_imo_display }}</dd>
+          <dt class="col-sm-5">Date consultée</dt><dd class="col-sm-7">{{ observation.date_consultation|date:"d/m/Y" }}</dd>
+          {% if observation.date_evenement %}<dt class="col-sm-5">Date de l'événement</dt><dd class="col-sm-7">{{ observation.date_evenement|date:"d/m/Y" }}</dd>{% endif %}
+          {% if observation.autorite_source %}<dt class="col-sm-5">Autorité PSC</dt><dd class="col-sm-7">{{ observation.autorite_source }}</dd>{% endif %}
+          <dt class="col-sm-5">Saisi par</dt><dd class="col-sm-7">{{ observation.agent }}</dd>
+          <dt class="col-sm-5">Enregistré le</dt><dd class="col-sm-7">{{ observation.enregistre_le|date:"d/m/Y H:i" }}</dd>
+          {% if observation.commentaire %}<dt class="col-sm-5">Commentaire</dt><dd class="col-sm-7">{{ observation.commentaire }}</dd>{% endif %}
+        </dl>
+      </section>
+      {% empty %}
+      <p class="text-muted">Aucune consultation n'a encore été consignée pour ce BL.</p>
+      {% endfor %}
+      {% if observations|length >= 30 %}<p class="small text-muted">Affichage limité aux 30 consultations les plus récentes.</p>{% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}

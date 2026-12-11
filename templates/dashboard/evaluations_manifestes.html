@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+
+{% block titre %}Centre de contrôle · MariTrust{% endblock %}
+{% block main_class %}mt-vigie-main{% endblock %}
+
+{% block navigation %}
+<nav class="mt-vigie-topbar" aria-label="Navigation principale">
+  <a class="mt-vigie-wordmark" href="{% url 'evaluations_manifestes_agent' %}"><span class="mt-vigie-wave" aria-hidden="true">〰</span><strong>MariTrust</strong></a>
+  <span class="mt-vigie-divider" aria-hidden="true"></span>
+  <span class="mt-vigie-context d-none d-lg-inline">CENTRE AGENT · SUPERVISION DES MANIFESTES</span>
+  <div class="mt-manifest-notifications">
+    <button id="manifest-notifications-toggle" class="mt-notification-bell" type="button" aria-label="Ouvrir les manifestes récents" aria-expanded="false" aria-controls="manifest-notifications-menu">
+      <i class="bi bi-bell" aria-hidden="true"></i>
+      {% if nombre_notifications_manifestes %}
+        <span id="manifest-notifications-count" class="mt-notification-count" aria-live="polite">{{ nombre_notifications_manifestes }}</span>
+      {% else %}
+        <span id="manifest-notifications-count" class="mt-notification-count" aria-live="polite" hidden>0</span>
+      {% endif %}
+    </button>
+    <section id="manifest-notifications-menu" class="mt-notification-menu" aria-label="Manifestes récemment importés" hidden>
+      <header class="mt-notification-menu-heading"><div><strong>Nouveaux manifestes</strong><span>{{ nombre_notifications_manifestes }} notification{{ nombre_notifications_manifestes|pluralize }} non lue{{ nombre_notifications_manifestes|pluralize }}</span></div><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></header>
+      <div id="manifest-notifications-list" class="mt-notification-list" aria-live="polite">
+        {% for notification in notifications_manifestes %}
+          <article class="mt-notification-item is-new" data-manifest-id="{{ notification.manifeste_id }}">
+            <span class="mt-notification-icon"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+            <div class="mt-notification-copy">
+              <strong>{{ notification.manifeste.nom_fichier }}</strong>
+              <span>{{ notification.manifeste.operateur.nom|default:"Société non renseignée" }}{% if notification.manifeste.deposant %} · {{ notification.manifeste.deposant.get_full_name|default:notification.manifeste.deposant.username }}{% endif %}</span>
+              <small>{{ notification.manifeste.get_statut_display }} · {{ notification.cree_le|date:"d/m/Y H:i" }}</small>
+            </div>
+          </article>
+        {% empty %}
+          <p id="manifest-notifications-empty" class="mt-notification-empty">Aucun nouveau manifeste non lu.</p>
+        {% endfor %}
+      </div>
+      {% if nombre_notifications_manifestes %}
+        <form method="post" action="{% url 'lire_notifications_manifestes_agent' %}" class="mt-notification-read-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-link btn-sm">Marquer toutes comme lues</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+  <div class="mt-vigie-user"><span class="d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span><span class="mt-vigie-avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span><form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}<button class="btn btn-link btn-sm" aria-label="Déconnexion"><i class="bi bi-box-arrow-right"></i></button></form></div>
+</nav>
+<div id="manifest-notification-toast" class="mt-manifest-toast" role="status" aria-live="polite" hidden>
+  <span class="mt-manifest-toast-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+  <div><strong>Nouveau manifeste reçu</strong><p id="manifest-notification-toast-copy"></p></div>
+  <button id="manifest-notification-toast-close" type="button" aria-label="Fermer la notification"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>
+{% endblock %}
+
+{% block contenu %}
+<div class="mt-vigie-shell">
+  <aside class="mt-vigie-rail" aria-label="Repères du centre de contrôle">
+    <a class="mt-vigie-rail-mark" href="{% url 'evaluations_manifestes_agent' %}" aria-label="MariTrust · centre de contrôle" title="Centre de contrôle"><i class="bi bi-compass"></i></a>
+    <nav class="mt-vigie-rail-nav" aria-label="Navigation du centre">
+      <a class="is-active" href="{% url 'evaluations_manifestes_agent' %}" aria-current="page" title="Vue d'ensemble"><i class="bi bi-grid-1x2"></i><span class="visually-hidden">Vue d'ensemble</span></a>
+      <a href="#file-bl" title="File des BL"><i class="bi bi-box-seam"></i><span class="visually-hidden">File des BL</span></a>
+      <a href="#alertes-prioritaires" title="Alertes prioritaires"><i class="bi bi-bell"></i><span class="visually-hidden">Alertes prioritaires</span></a>
+    </nav>
+    <a class="mt-vigie-rail-settings" href="{% url 'espace_agent' %}" title="Espace Agent"><i class="bi bi-person-gear"></i><span class="visually-hidden">Espace Agent</span></a>
+  </aside>
+
+  <div class="mt-vigie-content">
+<section class="mt-control-hero mt-vigie-hero">
+  <div>
+    <p class="mt-eyebrow"><span class="mt-live-dot"></span> Centre de contrôle · données importées</p>
+    <h1>Vue d’ensemble des arrivées</h1>
+    <p>Suivez les manifestes importés et les BL à examiner. La file de travail donne toujours priorité aux BL orange et rouge.</p>
+  </div>
+  <div class="mt-control-actions">
+    <a href="{% url 'evaluations_manifestes_agent' %}" class="btn btn-outline-secondary">Actualiser la supervision <i class="bi bi-arrow-clockwise ms-1"></i></a>
+  </div>
+</section>
+
+{% if messages %}
+  <section class="mt-page-messages" aria-label="Messages système">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} mb-3" role="status" data-auto-dismiss="6000">{{ message }}</div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+<p class="visually-hidden" data-partial-status aria-live="polite"></p>
+<form id="filtres-bl" class="mt-filter-bar mt-vigie-filters" method="get" data-partial-targets="#filtres-bl, #file-bl">
+  <div class="mt-filter-heading"><i class="bi bi-sliders"></i><span>Explorer la file</span></div>
+  <label class="visually-hidden" for="q">Rechercher un BL, IMO ou référence</label><div class="mt-search-field"><i class="bi bi-search" aria-hidden="true"></i><input id="q" name="q" type="search" value="{{ recherche }}" placeholder="BL, IMO ou référence"></div>
+  <label class="visually-hidden" for="manifeste">Manifeste</label><select id="manifeste" name="manifeste" class="form-select"><option value="">Tous les manifestes</option>{% for manifeste in manifestes_filtres %}<option value="{{ manifeste.pk }}" {% if manifeste_filtre == manifeste.pk|stringformat:'s' %}selected{% endif %}>{{ manifeste.nom_fichier }}</option>{% endfor %}</select>
+  <label class="visually-hidden" for="couleur">Priorité</label><select id="couleur" name="couleur" class="form-select"><option value="">Toutes les priorités</option>{% for couleur in couleurs_options %}<option value="{{ couleur.code }}" {% if couleur_filtre == couleur.code %}selected{% endif %}>{{ couleur.libelle }}</option>{% endfor %}</select>
+  <button class="btn mt-btn-primary"><i class="bi bi-funnel me-1"></i>Filtrer</button>
+</form>
+
+<details id="alertes-prioritaires" class="mt-alerts-panel mt-vigie-alerts" {% if nombre_alertes_non_lues %}open{% endif %}>
+  <summary class="mt-alerts-summary">
+    <div><p class="mt-card-label">TEMPS RÉEL</p><h2 id="alertes-title">Alertes prioritaires</h2><p>Les nouveaux BL orange et rouge sont signalés à chaque Agent.</p></div>
+    <span id="alertes-count" class="mt-alert-count">{{ nombre_alertes_non_lues }}</span>
+  </summary>
+  <div id="alertes-list" class="mt-alert-list" aria-live="polite">
+    {% for alerte in alertes_non_lues %}
+      <article class="mt-alert-item mt-alert-{{ alerte.couleur }}" data-alert-id="{{ alerte.pk }}">
+        <div><strong>BL {{ alerte.evaluation.bl.numero_bl }}</strong><p>{{ alerte.get_couleur_display }} · {% if alerte.evaluation.score is not None %}{{ alerte.evaluation.score }}/100{% else %}non calculable{% endif %} · {{ alerte.cree_le|date:"d/m/Y H:i" }}</p></div>
+        <div class="mt-alert-actions"><a class="btn btn-outline-secondary btn-sm" href="{% url 'evaluations_manifestes_agent' %}?evaluation={{ alerte.evaluation_id }}">Consulter</a><form method="post" action="{% url 'lire_alerte_prioritaire_agent' alerte.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm" type="submit">Marquer lue</button></form></div>
+      </article>
+    {% empty %}
+      <p id="alertes-empty" class="text-secondary mb-0">Aucune alerte prioritaire non lue.</p>
+    {% endfor %}
+  </div>
+</details>
+
+<section class="mt-workload-strip" aria-labelledby="workload-title">
+  <div class="mt-workload-heading"><p class="mt-card-label">TRAITEMENT AGENT</p><h2 id="workload-title">État de la file</h2></div>
+  <div class="mt-workload-metrics">
+    <div class="mt-workload-metric is-nouveau"><span>À traiter</span><strong data-followup-count="nouveau">{{ suivi_stats.nouveau }}</strong><small>sans prise en charge</small></div>
+    <div class="mt-workload-metric is-en-examen"><span>En examen</span><strong data-followup-count="en_examen">{{ suivi_stats.en_examen }}</strong><small>attribués à un Agent</small></div>
+    <div class="mt-workload-metric is-cloture"><span>Analysés</span><strong data-followup-count="cloture">{{ suivi_stats.cloture }}</strong><small>analyse finalisée</small></div>
+  </div>
+</section>
+
+<section class="mt-evaluations-layout mt-evaluations-layout-modal" data-partial-targets="#filtres-bl, #file-bl">
+  <div id="file-bl" class="mt-panel mt-evaluation-queue">
+    <header class="mt-panel-header">
+      <div><p class="mt-card-label">FILE DE TRAVAIL</p><h2>{{ page_obj.paginator.count }} BL dans la file</h2></div>
+      <div class="mt-queue-controls">
+        <div class="mt-sort-control">
+          <label for="tri">Classer par</label>
+          <select id="tri" name="tri" form="filtres-bl" class="form-select" onchange="this.form.requestSubmit()">
+            {% for option in tris_options %}<option value="{{ option.code }}" {% if tri == option.code %}selected{% endif %}>{{ option.libelle }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mt-followup-filter">
+          <label for="suivi">Suivi</label>
+          <select id="suivi" name="suivi" form="filtres-bl" class="form-select" onchange="this.form.requestSubmit()">
+            <option value="">Tous les suivis</option>{% for option in suivis_options %}<option value="{{ option.code }}" {% if suivi_filtre == option.code %}selected{% endif %}>{{ option.libelle }}</option>{% endfor %}
+          </select>
+        </div>
+        {% if afficher_filtre_personnel %}
+        <div class="mt-agent-personal-filter">
+          <label for="mes_dossiers">Mes dossiers</label>
+          <select id="mes_dossiers" name="mes_dossiers" form="filtres-bl" class="form-select" onchange="this.form.requestSubmit()">
+            <option value="" {% if not mes_dossiers_filtre %}selected{% endif %}>Tous les BL</option>
+            <option value="en_examen" {% if mes_dossiers_filtre == "en_examen" %}selected{% endif %}>En examen par moi</option>
+            <option value="cloture" {% if mes_dossiers_filtre == "cloture" %}selected{% endif %}>Analysés par moi</option>
+          </select>
+        </div>
+        {% endif %}
+        <div class="mt-page-size-control">
+          <label for="par_page">Résultats par page</label>
+          <select id="par_page" name="par_page" form="filtres-bl" class="form-select" onchange="this.form.requestSubmit()">
+            <option value="8" {% if par_page == 8 %}selected{% endif %}>8</option><option value="20" {% if par_page == 20 %}selected{% endif %}>20</option><option value="50" {% if par_page == 50 %}selected{% endif %}>50</option>
+          </select>
+        </div>
+      </div>
+    </header>
+    <div class="mt-bl-list">
+      {% for evaluation in page_obj %}
+      <a class="mt-bl-row {% if selected_evaluation.pk == evaluation.pk %}is-selected{% endif %}{% if evaluation.statut_suivi == 'nouveau' %}{% if evaluation.couleur == 'orange' or evaluation.couleur == 'rouge' %} is-unassigned-priority{% endif %}{% endif %} mt-bl-row-{{ evaluation.couleur|default:'neutre' }}" data-evaluation-id="{{ evaluation.pk }}" data-suivi="{{ evaluation.statut_suivi }}" href="?q={{ recherche|urlencode }}&manifeste={{ manifeste_filtre }}&couleur={{ couleur_filtre }}&suivi={{ suivi_filtre }}&mes_dossiers={{ mes_dossiers_filtre }}&tri={{ tri }}&par_page={{ par_page }}&page={{ page_obj.number }}&evaluation={{ evaluation.pk }}">
+        <span class="mt-row-accent"></span>
+        <div class="mt-bl-row-main"><div class="mt-bl-row-title"><span class="mt-bl-icon"><i class="bi bi-box-seam"></i></span><strong>{{ evaluation.bl.numero_bl }}</strong><span class="mt-transit-chip {% if evaluation.bl.est_transit %}is-transit{% endif %}">{% if evaluation.bl.est_transit %}Transit{% else %}Hors transit{% endif %}</span><span class="mt-followup-chip mt-followup-{{ evaluation.statut_suivi }}"><i class="bi {% if evaluation.statut_suivi == 'en_examen' %}bi-search{% elif evaluation.statut_suivi == 'cloture' %}bi-check2{% else %}bi-circle{% endif %}" aria-hidden="true"></i>{{ evaluation.libelle_suivi }}</span></div><dl class="mt-bl-characteristics"><div><dt>IMO</dt><dd>{{ evaluation.bl.avis_prealable.navire.numero_imo|default:"—" }}</dd></div><div><dt>Réf. SIC</dt><dd>{{ evaluation.bl.reference_sic|default:"—" }}</dd></div><div><dt>ETA</dt><dd>{{ evaluation.bl.avis_prealable.eta|date:"d/m/Y H:i"|default:"—" }}</dd></div></dl></div>
+        <div class="mt-bl-row-score"><span class="mt-score-caption">SCORE</span>{% if evaluation.score is not None %}<strong class="mt-score-value mt-score-{{ evaluation.couleur }}">{{ evaluation.score }}</strong><span>/100</span>{% else %}<strong>—</strong><span>n/a</span>{% endif %}<span class="mt-priority-chip mt-priority-{{ evaluation.couleur|default:'neutre' }}">{{ evaluation.libelle_couleur }}</span></div>
+      </a>
+      {% empty %}
+      <div class="mt-empty-state"><span class="mt-empty-icon"><i class="bi bi-inbox"></i></span><strong>Aucun BL à afficher</strong><p>Modifiez les filtres pour élargir la file.</p></div>
+      {% endfor %}
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-queue-pagination" aria-label="Pagination des BL">
+      <a class="mt-page-step{% if not page_precedente_url %} is-disabled{% endif %}" {% if page_precedente_url %}href="{{ page_precedente_url }}" data-partial-link{% else %}aria-disabled="true"{% endif %} aria-label="Page précédente">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </a>
+      <div class="mt-page-numbers" aria-label="Pages">
+        {% for page in page_links %}
+          {% if page.ellipsis %}
+          <span class="mt-page-ellipsis" aria-hidden="true">…</span>
+          {% else %}
+          <a class="mt-page-number{% if page.current %} is-current{% endif %}" href="{{ page.url }}" data-partial-link{% if page.current %} aria-current="page"{% endif %}>{{ page.number }}</a>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <a class="mt-page-step{% if not page_suivante_url %} is-disabled{% endif %}" {% if page_suivante_url %}href="{{ page_suivante_url }}" data-partial-link{% else %}aria-disabled="true"{% endif %} aria-label="Page suivante">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </a>
+    </nav>
+    {% endif %}
+  </div>
+
+</section>
+
+<div id="evaluation-modal" class="modal fade mt-evaluation-modal" tabindex="-1" aria-labelledby="evaluation-modal-title" aria-modal="true" role="dialog">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      {% if selected_evaluation %}
+      <div class="modal-body p-0">
+      <aside class="mt-panel mt-evaluation-detail">
+    <header class="mt-detail-header"><div><p class="mt-card-label">ÉVALUATION SÉLECTIONNÉE</p><h2 id="evaluation-modal-title">{{ selected_evaluation.bl.numero_bl }}</h2><p>{{ selected_evaluation.bl.avis_prealable.import_manifest.nom_fichier }}</p></div><div class="d-flex align-items-center gap-2"><span class="mt-priority-chip mt-priority-{{ selected_evaluation.couleur|default:'neutre' }}">{{ selected_evaluation.get_voie_display|default:"Non calculable" }}</span><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer le dossier BL"></button></div></header>
+    <div class="mt-detail-score-zone"><div class="mt-score-gauge mt-score-gauge-{{ selected_evaluation.couleur|default:'neutre' }}" style="--score-angle: {{ selected_evaluation.score_angle }}deg"><div><strong>{{ selected_evaluation.score|default:"—" }}</strong><span>sur 100</span></div></div><div class="mt-detail-score-copy"><p class="mt-card-label">ORIENTATION</p><h3>{{ selected_evaluation.get_niveau_display }}</h3><p>Calculée le {{ selected_evaluation.calculee_le|date:"d/m/Y à H:i" }}</p></div></div>
+    {% if selected_evaluation.niveau == "non_calculable" %}<div class="alert alert-warning mx-4 mt-4" role="status"><strong>Évaluation non calculable.</strong> Aucun score fiable n’a été produit ; l’anomalie est enregistrée avec le manifeste.</div>{% endif %}
+    <div class="mt-detail-body"><section class="mt-audit-strip"><span><i class="bi bi-cpu"></i>Moteur {{ selected_evaluation.version_moteur }}</span><span><i class="bi bi-clock-history"></i>{{ selected_evaluation.calculee_le|date:"d/m/Y H:i:s" }}</span></section><section class="mb-4"><div class="mt-section-heading"><h3>Vérification PSC manuelle</h3><span class="mt-priority-chip mt-priority-neutre">Informatif · hors score</span></div><p class="text-muted">Consultez Equasis manuellement puis consignez le constat lié à l’IMO du navire. Il ne modifie ni le score ni l’orientation.</p><a class="btn btn-outline-secondary btn-sm me-2" href="{% url 'observation_equasis_agent' selected_evaluation.bl.pk %}">Consulter / consigner</a><a class="btn btn-link btn-sm" href="https://www.equasis.org/EquasisWeb/public/HomePage" target="_blank" rel="noopener noreferrer">Ouvrir Equasis <i class="bi bi-box-arrow-up-right"></i></a></section><section><div class="mt-section-heading"><h3>Critères décisionnels</h3><span>{{ selected_evaluation.nb_criteres_essentiels }} critère{{ selected_evaluation.nb_criteres_essentiels|pluralize }} · {{ selected_evaluation.nb_declenches }} déclenché{{ selected_evaluation.nb_declenches|pluralize }}</span></div><div class="mt-result-list">{% for resultat in selected_evaluation.resultats_courants %}<article class="mt-result-row mt-result-{{ resultat.etat }}"><div><strong>{{ resultat.critere.nom }}</strong><p>{{ resultat.motif|default:resultat.observation|default:"Aucune précision disponible." }}</p></div><span class="mt-result-points">{% if resultat.points %}+{{ resultat.points }}{% else %}—{% endif %}</span></article><details class="mt-trace"><summary><span><i class="bi bi-journal-text"></i>Traçabilité et sources</span><small>{{ resultat.reference_affichee }}</small></summary><div class="mt-trace-body"><dl><div><dt>État</dt><dd>{{ resultat.get_etat_display }}</dd></div><div><dt>Référence</dt><dd>{{ resultat.reference_affichee }}</dd></div>{% if resultat.detail_regle %}<div><dt>Analyse</dt><dd>{{ resultat.detail_regle }}</dd></div>{% endif %}{% if resultat.champs_xml %}<div><dt>Champs XML</dt><dd>{{ resultat.champs_xml|join:", " }}</dd></div>{% endif %}</dl>{% if resultat.objets_concernes %}<div class="mt-evidence-list"><p>Éléments concernés</p>{% for objet in resultat.objets_concernes %}<div><code>{{ objet.champ_xml|default:"donnée associée" }}</code>{% if objet.valeur_observee is not None %}<span>{{ objet.valeur_observee }}</span>{% endif %}</div>{% endfor %}</div>{% endif %}</div></details>{% endfor %}</div></section>{% if selected_evaluation.synergies %}<section class="mt-synergy-note"><i class="bi bi-intersect"></i><div><strong>Synergie appliquée</strong><p>{{ selected_evaluation.synergies.0.details }}</p></div></section>{% endif %}<section class="mt-recommendation"><i class="bi bi-compass"></i><div><p class="mt-card-label">RECOMMANDATION</p><strong>{{ selected_evaluation.actions_recommandees|join:" " }}</strong></div></section></div>
+    <section class="mt-review-section" aria-labelledby="review-title">
+      <header class="mt-review-header">
+        <div><p class="mt-card-label">TRAITEMENT AGENT</p><h3 id="review-title">Suivi du dossier</h3></div>
+        <span class="mt-priority-chip mt-priority-neutre">{% if selected_evaluation.revue_interne %}{{ selected_evaluation.revue_interne.get_statut_display }}{% else %}À traiter{% endif %}</span>
+      </header>
+      <p class="mt-review-intro">Les actions ci-dessous organisent l’examen humain du BL ; elles ne modifient ni le score ni l’orientation.</p>
+      <div class="mt-review-summary">
+        <div class="mt-review-assignee"><span class="mt-review-avatar" aria-hidden="true"><i class="bi bi-person"></i></span><div><span>Responsable</span><strong>{% if selected_evaluation.revue_interne.responsable %}{{ selected_evaluation.revue_interne.responsable.get_full_name|default:selected_evaluation.revue_interne.responsable.username }}{% else %}À prendre en charge{% endif %}</strong></div></div>
+        <div class="mt-review-summary-date"><span>Dernière mise à jour</span><strong>{% if selected_evaluation.revue_interne %}{{ selected_evaluation.revue_interne.mis_a_jour_le|date:"d/m/Y · H:i" }}{% else %}Aucune action{% endif %}</strong></div>
+      </div>
+      {% if selected_evaluation.peut_modifier_revue %}
+        <form method="post" action="{% url 'revue_connaissement_agent' selected_evaluation.bl.pk %}" class="mt-review-form" data-review-form>
+          {% csrf_token %}
+          <div>{{ revue_form.statut.label_tag }}{{ revue_form.statut }}</div>
+          <div>{{ revue_form.commentaire.label_tag }}{{ revue_form.commentaire }}<small class="form-text">Une conclusion est requise pour valider ou rouvrir une analyse.</small></div>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Enregistrer le suivi</button>
+        </form>
+      {% elif user.role == "admin" %}
+        <p class="mt-review-locked" role="status"><i class="bi bi-lock"></i> Consultation en lecture seule : seuls les agents peuvent prendre en charge et traiter les dossiers.</p>
+      {% else %}
+        <p class="mt-review-locked" role="status"><i class="bi bi-lock"></i> Ce dossier est suivi par <strong>{{ selected_evaluation.revue_interne.responsable.get_full_name|default:selected_evaluation.revue_interne.responsable.username }}</strong>. Seul son responsable peut enregistrer une action.</p>
+      {% endif %}
+      <div class="mt-review-history" aria-labelledby="review-history-title">
+        <div class="mt-review-history-heading"><h4 id="review-history-title"><i class="bi bi-clock-history"></i>Chronologie</h4><span>{{ selected_evaluation.evenements_revue_recents|length }} action{{ selected_evaluation.evenements_revue_recents|pluralize }}</span></div>
+        <ol class="mt-review-timeline">
+          {% for evenement in selected_evaluation.evenements_revue_recents %}
+          <li><span class="mt-review-timeline-dot" aria-hidden="true"></span><div><div class="mt-review-event-meta"><strong>{{ evenement.get_statut_avant_display }} → {{ evenement.get_statut_apres_display }}</strong><time datetime="{{ evenement.cree_le|date:'c' }}">{{ evenement.cree_le|date:"d/m/Y · H:i" }}</time></div><p>Par {{ evenement.auteur.get_full_name|default:evenement.auteur.username }}{% if evenement.commentaire %} · {{ evenement.commentaire }}{% endif %}</p></div></li>
+          {% empty %}
+          <li class="is-empty"><span class="mt-review-timeline-dot" aria-hidden="true"></span><div><strong>En attente de prise en charge</strong><p>Aucun constat interne n’a encore été enregistré.</p></div></li>
+          {% endfor %}
+        </ol>
+      </div>
+    </section>
+      </aside>
+      </div>
+      {% else %}
+      <div class="modal-body mt-modal-loading" aria-live="polite"><button type="button" class="btn-close mt-modal-close" data-bs-dismiss="modal" aria-label="Fermer le dossier BL"></button><span class="spinner-border" aria-hidden="true"></span><span>Chargement du dossier BL…</span><div class="mt-modal-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const modalElement = document.getElementById("evaluation-modal");
+    const shouldOpen = {% if selected_evaluation %}true{% else %}false{% endif %};
+    if (!modalElement || !window.bootstrap || !shouldOpen) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    modal.show();
+  })();
+
+  (() => {
+    const modalElement = document.getElementById("evaluation-modal");
+    if (!modalElement || !window.bootstrap || !window.fetch || !window.DOMParser) return;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    const content = modalElement.querySelector(".modal-content");
+    const loading = '<div class="modal-body mt-modal-loading" aria-live="polite"><button type="button" class="btn-close mt-modal-close" data-bs-dismiss="modal" aria-label="Fermer le dossier BL"></button><span class="spinner-border" aria-hidden="true"></span><span>Chargement du dossier BL…</span><div class="mt-modal-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>';
+    if (new URL(window.location.href).searchParams.has("evaluation")) {
+      modalElement.dataset.detailUrl = window.location.href;
+    }
+
+    const chargerDossier = async (url) => {
+      content.innerHTML = loading;
+      modal.show();
+
+      try {
+        const response = await fetch(url, { headers: { "X-Requested-With": "MariTrust-modal" } });
+        if (!response.ok) throw new Error("Le dossier n’a pas pu être chargé.");
+        const documentDetail = new DOMParser().parseFromString(await response.text(), "text/html");
+        const detail = documentDetail.querySelector("#evaluation-modal .modal-content");
+        if (!detail) throw new Error("Le contenu du dossier est indisponible.");
+        content.innerHTML = detail.innerHTML;
+        modalElement.dataset.detailUrl = url;
+        window.history.replaceState({}, "", url);
+      } catch (_) {
+        content.innerHTML = `<div class="modal-body mt-modal-loading"><button type="button" class="btn-close mt-modal-close" data-bs-dismiss="modal" aria-label="Fermer le dossier BL"></button><i class="bi bi-exclamation-circle"></i><strong>Impossible de charger ce dossier.</strong><span>Vérifiez la connexion puis réessayez.</span><button type="button" class="btn btn-outline-secondary btn-sm" data-retry-evaluation>Réessayer</button></div>`;
+        content.querySelector("[data-retry-evaluation]")?.addEventListener("click", () => chargerDossier(url));
+      }
+    };
+
+    const mettreAJourCompteurSuivi = (statut, ecart) => {
+      const compteur = document.querySelector(`[data-followup-count="${statut}"]`);
+      if (!compteur) return;
+      compteur.textContent = Math.max(0, Number.parseInt(compteur.textContent, 10) + ecart);
+    };
+
+    const mettreAJourLigne = (resultat) => {
+      const ligne = [...document.querySelectorAll(".mt-bl-row")].find(
+        (element) => element.dataset.evaluationId === resultat.evaluation_id,
+      );
+      if (!ligne) return;
+
+      const statutAvant = ligne.dataset.suivi;
+      if (statutAvant !== resultat.statut) {
+        mettreAJourCompteurSuivi(statutAvant, -1);
+        mettreAJourCompteurSuivi(resultat.statut, 1);
+      }
+      ligne.dataset.suivi = resultat.statut;
+      ligne.classList.remove("is-unassigned-priority");
+
+      const pastille = ligne.querySelector(".mt-followup-chip");
+      if (pastille) {
+        const icone = resultat.statut === "en_examen"
+          ? "bi-search"
+          : resultat.statut === "cloture" ? "bi-check2" : "bi-circle";
+        pastille.className = `mt-followup-chip mt-followup-${resultat.statut}`;
+        pastille.replaceChildren();
+        const pictogramme = document.createElement("i");
+        pictogramme.className = `bi ${icone}`;
+        pictogramme.setAttribute("aria-hidden", "true");
+        pastille.append(pictogramme, document.createTextNode(resultat.libelle));
+      }
+
+      const filtreSuivi = document.getElementById("suivi")?.value;
+      if (filtreSuivi && filtreSuivi !== resultat.statut) {
+        ligne.remove();
+        const titre = document.querySelector("#file-bl .mt-panel-header h2");
+        if (titre) titre.textContent = titre.textContent.replace(/\d+/, (nombre) => Math.max(0, Number(nombre) - 1));
+        const liste = document.querySelector("#file-bl .mt-bl-list");
+        if (liste && !liste.querySelector(".mt-bl-row")) {
+          liste.innerHTML = '<div class="mt-empty-state"><span class="mt-empty-icon"><i class="bi bi-inbox"></i></span><strong>Aucun BL à afficher</strong><p>Modifiez les filtres pour élargir la file.</p></div>';
+        }
+      }
+    };
+
+    modalElement.addEventListener("submit", async (event) => {
+      const form = event.target.closest("[data-review-form]");
+      if (!form) return;
+      event.preventDefault();
+
+      const bouton = form.querySelector('button[type="submit"]');
+      const commentaireErreur = form.querySelector(".mt-review-form-feedback");
+      if (commentaireErreur) commentaireErreur.remove();
+      if (bouton) bouton.disabled = true;
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: { "X-Requested-With": "MariTrust-modal" },
+        });
+        const resultat = await response.json();
+        if (!response.ok || !resultat.ok) throw new Error(resultat.message || "Le suivi n’a pas été enregistré.");
+
+        mettreAJourLigne(resultat);
+        if (resultat.fermer_modal) {
+          modal.hide();
+        } else if (modalElement.dataset.detailUrl) {
+          chargerDossier(modalElement.dataset.detailUrl);
+        }
+      } catch (erreur) {
+        const message = document.createElement("p");
+        message.className = "mt-review-form-feedback";
+        message.setAttribute("role", "alert");
+        message.textContent = erreur.message || "Le suivi n’a pas été enregistré.";
+        form.append(message);
+      } finally {
+        if (bouton) bouton.disabled = false;
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const row = target?.closest(".mt-bl-row");
+      if (!row || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      chargerDossier(row.href);
+    });
+
+    modalElement.addEventListener("hidden.bs.modal", () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("evaluation");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    });
+  })();
+
+  (() => {
+    const list = document.getElementById("alertes-list");
+    const counter = document.getElementById("alertes-count");
+    const panel = document.getElementById("alertes-prioritaires");
+    if (!list || !counter) return;
+
+    const manifestToggle = document.getElementById("manifest-notifications-toggle");
+    const manifestMenu = document.getElementById("manifest-notifications-menu");
+    const manifestList = document.getElementById("manifest-notifications-list");
+    const manifestCount = document.getElementById("manifest-notifications-count");
+    const toast = document.getElementById("manifest-notification-toast");
+    const toastCopy = document.getElementById("manifest-notification-toast-copy");
+    const toastClose = document.getElementById("manifest-notification-toast-close");
+    const notificationsUrl = "{% url 'notifications_manifestes_agent' %}";
+    let toastTimer;
+    let socket;
+    let socketReconnectTimer;
+    let realtimeStopped = false;
+
+    const fermerMenuManifestes = () => {
+      if (!manifestMenu || !manifestToggle) return;
+      manifestMenu.hidden = true;
+      manifestToggle.setAttribute("aria-expanded", "false");
+    };
+
+    manifestToggle?.addEventListener("click", () => {
+      const ouvrir = manifestMenu.hidden;
+      manifestMenu.hidden = !ouvrir;
+      manifestToggle.setAttribute("aria-expanded", String(ouvrir));
+    });
+
+    document.addEventListener("click", (event) => {
+      if (manifestMenu && !event.target.closest(".mt-manifest-notifications")) {
+        fermerMenuManifestes();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        fermerMenuManifestes();
+        if (toast) toast.hidden = true;
+      }
+    });
+
+    const afficherToastManifeste = (manifeste) => {
+      if (!toast || !toastCopy) return;
+      toastCopy.textContent = `${manifeste.nom_fichier} · ${manifeste.societe || "Société non renseignée"}`;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 12000);
+    };
+
+    toastClose?.addEventListener("click", () => {
+      toast.hidden = true;
+      clearTimeout(toastTimer);
+    });
+
+    const ajouterManifesteRecent = (manifeste) => {
+      if (!manifestList || !manifeste?.id) return false;
+      if ([...manifestList.querySelectorAll("[data-manifest-id]")]
+        .some((item) => item.dataset.manifestId === String(manifeste.id))) return false;
+      document.getElementById("manifest-notifications-empty")?.remove();
+
+      const item = document.createElement("article");
+      item.className = "mt-notification-item is-new";
+      item.dataset.manifestId = manifeste.id;
+      const icon = document.createElement("span");
+      icon.className = "mt-notification-icon";
+      const iconGlyph = document.createElement("i");
+      iconGlyph.className = "bi bi-file-earmark-check";
+      iconGlyph.setAttribute("aria-hidden", "true");
+      icon.append(iconGlyph);
+      const copy = document.createElement("div");
+      copy.className = "mt-notification-copy";
+      const title = document.createElement("strong");
+      title.textContent = manifeste.nom_fichier;
+      const submitter = document.createElement("span");
+      submitter.textContent = `${manifeste.societe || "Société non renseignée"}${manifeste.deposant ? ` · ${manifeste.deposant}` : ""}`;
+      const meta = document.createElement("small");
+      const date = manifeste.recu_le ? new Date(manifeste.recu_le) : null;
+      const dateLabel = date && !Number.isNaN(date.valueOf())
+        ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(date)
+        : "";
+      meta.textContent = `${manifeste.statut || "Reçu"}${dateLabel ? ` · ${dateLabel}` : ""}`;
+      copy.append(title, submitter, meta);
+      item.append(icon, copy);
+      manifestList.prepend(item);
+      [...manifestList.querySelectorAll("[data-manifest-id]")].slice(10).forEach((oldItem) => oldItem.remove());
+
+      if (manifestCount) {
+        manifestCount.textContent = String(Number(manifestCount.textContent || 0) + 1);
+        manifestCount.hidden = false;
+      }
+      afficherToastManifeste(manifeste);
+      return true;
+    };
+
+    const detailBase = "{% url 'evaluations_manifestes_agent' %}";
+    const mettreAJourCompteurManifestes = (nombre) => {
+      if (!manifestCount) return;
+      manifestCount.textContent = String(nombre);
+      manifestCount.hidden = nombre < 1;
+    };
+
+    const verifierNotificationsManifestes = async () => {
+      try {
+        const response = await fetch(notificationsUrl, {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          console.warn("La vérification des notifications a échoué.", response.status);
+          return;
+        }
+        const donnees = await response.json();
+        (donnees.notifications || []).reverse().forEach(ajouterManifesteRecent);
+        mettreAJourCompteurManifestes(donnees.count || 0);
+      } catch (error) {
+        console.warn("Impossible de vérifier les notifications de manifeste.", error);
+      }
+    };
+
+    const ouvrirWebSocket = () => {
+      if (realtimeStopped || !("WebSocket" in window)) return;
+      const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+      socket = new WebSocket(`${protocol}://${window.location.host}/ws/agent/alertes/`);
+
+      socket.addEventListener("close", () => {
+        if (!realtimeStopped) {
+          clearTimeout(socketReconnectTimer);
+          socketReconnectTimer = setTimeout(ouvrirWebSocket, 3000);
+        }
+      });
+
+      socket.addEventListener("message", (event) => {
+        let message;
+        try { message = JSON.parse(event.data); } catch (_) { return; }
+        if (message.type === "nouveau_manifeste" && message.manifeste) {
+          if (ajouterManifesteRecent(message.manifeste) && manifestCount) {
+            mettreAJourCompteurManifestes(Number(manifestCount.textContent || 0) + 1);
+          }
+          verifierNotificationsManifestes();
+          return;
+        }
+        if (message.type !== "alerte_prioritaire" || !message.alerte) return;
+
+        const alerte = message.alerte;
+        if (!["orange", "rouge"].includes(alerte.couleur)) return;
+        if (document.querySelector(`[data-alert-id="${alerte.id}"]`)) return;
+
+        const empty = document.getElementById("alertes-empty");
+        if (empty) empty.remove();
+        const item = document.createElement("article");
+        item.className = `mt-alert-item mt-alert-${alerte.couleur}`;
+        item.dataset.alertId = alerte.id;
+        const text = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `Nouveau BL prioritaire : ${alerte.numero_bl}`;
+        const detail = document.createElement("p");
+        detail.textContent = `${alerte.couleur === "rouge" ? "Rouge" : "Orange"} · ${alerte.score ?? "n/a"}/100`;
+        text.append(title, detail);
+        const action = document.createElement("a");
+        action.className = "btn btn-outline-secondary btn-sm";
+        action.href = `${detailBase}?evaluation=${encodeURIComponent(alerte.evaluation_id)}`;
+        action.textContent = "Consulter";
+        item.append(text, action);
+        list.prepend(item);
+        if (panel) panel.open = true;
+        counter.textContent = String(Number(counter.textContent || 0) + 1);
+      });
+    };
+
+    verifierNotificationsManifestes();
+    window.setInterval(verifierNotificationsManifestes, 3000);
+    ouvrirWebSocket();
+    window.addEventListener("beforeunload", () => {
+      realtimeStopped = true;
+      clearTimeout(socketReconnectTimer);
+      socket?.close();
+    }, { once: true });
+  })();
+</script>
+{% endblock %}

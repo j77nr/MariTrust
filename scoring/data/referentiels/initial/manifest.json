@@ -1,0 +1,11 @@
+{
+  "version": "Jeu initial des référentiels MariTrust",
+  "description": "Jeu initial des quatre référentiels externes versionnés.",
+  "fichiers": [
+    "poids_iso.json",
+    "mots_clefs_vagues.json",
+    "regles_description.json",
+    "pavillons_mou.json",
+    "delais_douaniers.json"
+  ]
+}

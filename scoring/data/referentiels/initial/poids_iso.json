@@ -1,0 +1,17 @@
+{
+  "source_version": "ISO_OPERATEURS_INITIAL_2026_11",
+  "valid_from": "2026-11-03",
+  "valid_to": null,
+  "source_url": "",
+  "records": [
+    {"code_iso": "22G1", "type_conteneur": "20' Dry Standard", "poids_max_kg": 30480},
+    {"code_iso": "20G1", "type_conteneur": "20' Dry Standard (ancien)", "poids_max_kg": 24000},
+    {"code_iso": "45G1", "type_conteneur": "40' Dry High Cube", "poids_max_kg": 32500},
+    {"code_iso": "40G1", "type_conteneur": "40' Dry Standard", "poids_max_kg": 30480},
+    {"code_iso": "22R1", "type_conteneur": "20' Reefer (Frigorifique)", "poids_max_kg": 30480},
+    {"code_iso": "45R1", "type_conteneur": "40' Reefer High Cube", "poids_max_kg": 34000},
+    {"code_iso": "22P1", "type_conteneur": "20' Flat Rack", "poids_max_kg": 45000},
+    {"code_iso": "45P1", "type_conteneur": "40' Flat Rack", "poids_max_kg": 45000},
+    {"code_iso": "22T1", "type_conteneur": "20' Tank (Citernes)", "poids_max_kg": 36000}
+  ]
+}

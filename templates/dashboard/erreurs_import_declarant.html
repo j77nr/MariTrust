@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titre %}Anomalies d’import · MariTrust{% endblock %}
+{% block contenu %}
+<div class="mt-page-heading">
+  <div>
+    <div class="small text-secondary mb-2"><i class="bi bi-file-earmark-x me-1"></i> Suivi d’import</div>
+    <h1 class="h2 fw-semibold mb-1">Anomalies d’import</h1>
+    <p class="text-secondary mb-0">{{ manifeste.nom_fichier }} · {{ erreurs|length }} anomalie{{ erreurs|length|pluralize }} journalisée{{ erreurs|length|pluralize }}.</p>
+  </div>
+  <a class="btn btn-light" href="{% url 'espace_declarant' %}" data-history-back title="Retour à mes manifestes"><i class="bi bi-arrow-left me-2" aria-hidden="true"></i>RETOUR</a>
+</div>
+
+<section class="mt-panel">
+  <header class="mt-panel-header">
+    <div>
+      <h2 class="h6 fw-semibold mb-1">Journal de traitement</h2>
+      <p class="small text-secondary mb-0">Les autres BL exploitables ont été conservés. Aucune évaluation de risque n’est affichée dans cet espace.</p>
+    </div>
+  </header>
+  <div class="table-responsive">
+    <table class="table mt-table align-middle mb-0">
+      <thead><tr><th scope="col">Niveau</th><th scope="col">Étape</th><th scope="col">Emplacement XML</th><th scope="col">Message</th></tr></thead>
+      <tbody>
+        {% for erreur in erreurs %}
+        <tr>
+          <td><span class="mt-status-badge {% if erreur.niveau == 'erreur' %}mt-status-en_attente{% else %}mt-status-traite{% endif %}">{{ erreur.get_niveau_display }}</span></td>
+          <td class="fw-semibold">{{ erreur.etape }}</td>
+          <td><code>{{ erreur.chemin_xml|default:"Non précisé" }}</code></td>
+          <td class="small text-secondary">{{ erreur.message }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="py-4 text-center text-secondary">Aucune anomalie n’a été journalisée pour ce manifeste.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
