@@ -11,35 +11,61 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from django.db import OperationalError
+from django.db.backends.signals import connection_created
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# SQLite peut créer des fichiers temporaires lors des tris et des requêtes.
+# Sur Windows, SQLite consulte surtout TEMP/TMP (et pas systématiquement
+# SQLITE_TMPDIR). On les redirige donc explicitement sur le volume du projet,
+# afin qu'un C: saturé ne fasse pas échouer une simple page de supervision.
+if not os.environ.get("DB_NAME"):
+    SQLITE_TEMP_DIR = Path(
+        os.environ.get("MARI_TRUST_TEMP_DIR", BASE_DIR / ".runtime" / "sqlite-tmp")
+    )
+    SQLITE_TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    os.environ["SQLITE_TMPDIR"] = str(SQLITE_TEMP_DIR)
+    os.environ["TEMP"] = str(SQLITE_TEMP_DIR)
+    os.environ["TMP"] = str(SQLITE_TEMP_DIR)
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-afqy7h!$(m&3mh%v!r3wh=c3=xt85br#e0wd&)tor_g1o!s%xq'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+# Configuration de l'environnement d'exécution.
+DEBUG = os.environ.get("DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"}
+FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "False").strip().lower() in {"1", "true", "yes", "on"}
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY doit être défini dans l'environnement ou le fichier .env. "
+        "Utilisez une clé stable entre les démarrages, y compris en mode DEBUG."
+    )
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if host.strip()
+]
 
 
 # Application definition
 
 INSTALLED_APPS = [
     'daphne',
-    'django.contrib.admin',
+    'accounts.apps.MariTrustAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
+    'axes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'accounts',
+    'accounts.apps.AccountsConfig',
     'declarations',
     'scoring',
     'dashboard',
@@ -51,6 +77,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accounts.middleware.ChangementMotDePasseObligatoireMiddleware',
+    'axes.middleware.AxesMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -89,8 +117,47 @@ DATABASES = {
     } if os.environ.get('DB_NAME') else {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # Le worker d'import et les pages web utilisent des connexions séparées.
+        # SQLite attend donc jusqu'à 30 s une écriture courte plutôt que de
+        # renvoyer immédiatement « database is locked ».
+        'OPTIONS': {'timeout': 30},
     }
 }
+
+# Un même processus web peut ouvrir plusieurs connexions SQLite (requête,
+# worker local, WebSocket). Si une première tentative tombe pendant une écriture
+# en cours, on ne répète pas l'opération coûteuse à chaque requête.
+SQLITE_WAL_TENTATIVE_EFFECTUEE = False
+
+
+def configurer_connexion_sqlite(sender, connection, **kwargs):
+    """Autorise les lectures web pendant les écritures d'import SQLite.
+
+    WAL (write-ahead logging) garde les lecteurs sur un instantané cohérent
+    pendant qu'un seul worker écrit. Cela reste une amélioration de
+    développement : une production multi-processus doit utiliser PostgreSQL.
+    """
+
+    global SQLITE_WAL_TENTATIVE_EFFECTUEE
+
+    if connection.vendor != "sqlite":
+        return
+    with connection.cursor() as cursor:
+        cursor.execute("PRAGMA busy_timeout=30000")
+        if SQLITE_WAL_TENTATIVE_EFFECTUEE:
+            return
+        SQLITE_WAL_TENTATIVE_EFFECTUEE = True
+        try:
+            cursor.execute("PRAGMA journal_mode=WAL")
+        except OperationalError:
+            # Un worker déjà en écriture peut empêcher le basculement du mode
+            # de journalisation. La connexion reste utilisable avec son délai
+            # d'attente étendu ; le prochain démarrage activera WAL.
+            return
+        cursor.execute("PRAGMA synchronous=NORMAL")
+
+
+connection_created.connect(configurer_connexion_sqlite)
 
 
 # Password validation
@@ -127,7 +194,11 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+# Une URL absolue est indispensable : les pages d'erreur peuvent être rendues
+# depuis n'importe quel chemin (dont une URL inexistante). Une URL relative
+# ferait alors rechercher la feuille de style sous ce chemin et laisserait la
+# 404 sans identité visuelle.
+STATIC_URL = '/static/'
 
 
 # Email
@@ -145,6 +216,33 @@ AUTH_USER_MODEL = 'accounts.Utilisateur'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'accueil'
 LOGOUT_REDIRECT_URL = 'login'
+CSRF_FAILURE_VIEW = 'accounts.views.erreur_csrf'
+
+# Cookies de session/CSRF. En HTTP local, les cookies Secure restent désactivés.
+# FORCE_HTTPS permet aussi un passage explicite en HTTPS sans modifier le code.
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_NAME = 'maritrust_session_v2'
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = not DEBUG or FORCE_HTTPS
+CSRF_COOKIE_SECURE = not DEBUG or FORCE_HTTPS
+SECURE_SSL_REDIRECT = not DEBUG or FORCE_HTTPS
+SESSION_COOKIE_AGE = 2 * 60 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+
+# Limite temporaire des tentatives de connexion. Le maintien d'un délai aussi
+# court évite de rendre les démonstrations locales bloquantes tout en limitant
+# les attaques répétées sur les comptes.
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCK_OUT_AT_FAILURE = True
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_LOCKOUT_TEMPLATE = "registration/lockout.html"
 
 # Temps réel (Django Channels)
 ASGI_APPLICATION = 'config.asgi.application'
@@ -160,3 +258,14 @@ else:  # développement sans Redis
 import sys
 if "test" in sys.argv:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Avec ``runserver``, un worker local traite automatiquement la file, même si
+# DEBUG est désactivé. Les autres serveurs utilisent un worker dédié.
+if "test" in sys.argv:
+    IMPORT_WORKER_LOCAL = False
+else:
+    valeur_worker_local = os.environ.get(
+        "IMPORT_WORKER_LOCAL",
+        "1" if DEBUG or "runserver" in sys.argv else "0",
+    )
+    IMPORT_WORKER_LOCAL = valeur_worker_local == "1"

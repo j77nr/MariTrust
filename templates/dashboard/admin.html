@@ -1,177 +1,348 @@
 {% extends "base.html" %}
+{% load static %}
+
 {% block titre %}Administration · MariTrust{% endblock %}
+{% block main_class %}mt-admin-main{% endblock %}
+{% block navigation %}{% endblock %}
+{% block extra_head %}
+<link href="{% static 'css/admin-dashboard.css' %}?v=20261208-3" rel="stylesheet">
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/admin-dashboard.js' %}?v=20261208" defer></script>
+{% endblock %}
+
 {% block contenu %}
-<div class="mt-page-heading">
-  <div>
-    <div class="small text-secondary mb-2"><i class="bi bi-shield-check me-1"></i> Espace d’administration MariTrust</div>
-    <h1 class="h2 fw-semibold mb-1">Vue d’ensemble</h1>
-    <p class="text-secondary mb-0">Activité et configuration des critères de risque.</p>
-  </div>
-  <span class="mt-admin-date"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ date_du_jour|date:"d/m/Y" }}</span>
-</div>
+<div class="mt-admin-shell" data-admin-dashboard>
+  <aside class="mt-admin-sidebar" aria-label="Navigation de l’administration">
+    <a class="mt-admin-brand" href="{% url 'espace_admin' %}" aria-label="MariTrust, administration">
+      <span class="mt-vigie-wave" aria-hidden="true">〰</span>
+      <span>MariTrust</span>
+    </a>
 
-{% if messages %}
-  {% for message in messages %}
-  <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>{{ message }}</div>
-  {% endfor %}
-{% endif %}
+    <p class="mt-admin-nav-label">ESPACE ADMINISTRATEUR</p>
+    <nav class="mt-admin-nav">
+      <a class="is-active" href="{% url 'espace_admin' %}" aria-current="page">
+        <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Vue d’ensemble</span>
+      </a>
+      <a href="#evaluations">
+        <i class="bi bi-clipboard2-check" aria-hidden="true"></i><span>Évaluations BL</span>
+      </a>
+      <a href="#manifestes-analyse">
+        <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Analyse par manifeste</span>
+      </a>
+      <a href="#criteres">
+        <i class="bi bi-sliders" aria-hidden="true"></i><span>Critères de scoring</span>
+      </a>
+      <a href="#utilisateurs">
+        <i class="bi bi-people" aria-hidden="true"></i><span>Comptes</span>
+      </a>
+    </nav>
 
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
-    <section class="mt-panel mt-stat-card">
-      <div class="d-flex justify-content-between"><span>Déclarations totales</span><i class="bi bi-file-earmark-check text-primary"></i></div>
-      <strong>{{ declarations_total }}</strong>
-      <small>tous dossiers enregistrés</small>
-    </section>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <section class="mt-panel mt-stat-card">
-      <div class="d-flex justify-content-between"><span>Risque élevé · 30 jours</span><i class="bi bi-shield-exclamation text-danger"></i></div>
-      <strong>{{ risques_eleves }}</strong>
-      <small>{{ pourcentage_risque_eleve|floatformat:1 }} % des dossiers sur 30 jours</small>
-    </section>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <section class="mt-panel mt-stat-card">
-      <div class="d-flex justify-content-between"><span>Temps moyen</span><i class="bi bi-clock-history text-primary"></i></div>
-      <strong>—</strong>
-      <small>durée de traitement non suivie</small>
-    </section>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <section class="mt-panel mt-stat-card">
-      <div class="d-flex justify-content-between"><span>Utilisateurs actifs</span><i class="bi bi-people text-primary"></i></div>
-      <strong>{{ utilisateurs_actifs }}</strong>
-      <small>sur {{ utilisateurs_total }} compte{{ utilisateurs_total|pluralize }}</small>
-    </section>
-  </div>
-</div>
-
-<div class="row g-3 mb-4">
-  <div class="col-lg-7">
-    <section class="mt-panel mt-admin-chart h-100" aria-labelledby="trend-title">
-      <header class="mt-panel-header">
-        <div>
-          <h2 class="h6 fw-semibold mb-1" id="trend-title">Tendance des déclarations</h2>
-          <p class="small text-secondary mb-0">Volume reçu sur les 7 derniers jours</p>
-        </div>
-        <i class="bi bi-graph-up text-primary" aria-hidden="true"></i>
-      </header>
-      <div class="mt-trend-chart" role="img" aria-label="Nombre de déclarations par jour sur les sept derniers jours">
-        {% for point in tendance %}
-        <div class="mt-trend-day" aria-label="{{ point.jour|date:'l d F' }} : {{ point.total }} déclaration{{ point.total|pluralize }}">
-          <span class="mt-trend-total">{{ point.total }}</span>
-          <div class="mt-trend-track"><span style="height: {{ point.hauteur }}%"></span></div>
-          <span class="mt-trend-label">{{ point.jour|date:"D" }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </section>
-  </div>
-  <div class="col-lg-5">
-    <section class="mt-panel mt-admin-chart h-100" aria-labelledby="risk-title">
-      <header class="mt-panel-header">
-        <div>
-          <h2 class="h6 fw-semibold mb-1" id="risk-title">Répartition du risque</h2>
-          <p class="small text-secondary mb-0">{{ declaration_risque_total }} déclaration{{ declaration_risque_total|pluralize }} sur 30 jours</p>
-        </div>
-        <i class="bi bi-pie-chart text-primary" aria-hidden="true"></i>
-      </header>
-      <div class="mt-risk-chart">
-        {% for item in repartition_risque %}
-        <div class="mt-risk-chart-row">
-          <div class="d-flex justify-content-between small mb-2">
-            <span><i class="mt-risk-dot mt-risk-dot-{{ item.code }} me-2"></i>{{ item.label }}</span>
-            <strong>{{ item.total }} <span class="text-secondary fw-normal">· {{ item.pourcentage }}%</span></strong>
-          </div>
-          <div class="progress mt-risk-progress" role="progressbar" aria-label="Risque {{ item.label }}" aria-valuenow="{{ item.pourcentage }}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar mt-risk-progress-{{ item.code }}" style="width: {{ item.pourcentage }}%"></div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </section>
-  </div>
-</div>
-
-<section class="mt-panel mb-4" aria-labelledby="criteria-title">
-  <header class="mt-panel-header">
-    <div>
-      <h2 class="h6 fw-semibold mb-1" id="criteria-title">Critères de scoring</h2>
-      <p class="small text-secondary mb-0">Ajustez les poids (0 à 100) et l’activation des règles.</p>
+    <div class="mt-admin-sidebar-footer">
+      <span class="mt-admin-sidebar-status"><i aria-hidden="true"></i> Services opérationnels</span>
+      <span class="mt-admin-avatar" aria-hidden="true">{{ user.username|slice:":2"|upper }}</span>
     </div>
-    <i class="bi bi-sliders text-primary fs-5" aria-hidden="true"></i>
-  </header>
-  <form method="post">
-    {% csrf_token %}
-    {{ critere_formset.management_form }}
-    {% if critere_formset.non_form_errors %}<div class="alert alert-danger m-3" role="alert">{{ critere_formset.non_form_errors }}</div>{% endif %}
-    <div class="table-responsive">
-      <table class="table mt-table align-middle mb-0">
-        <thead>
-          <tr><th scope="col">Critère</th><th scope="col">Catégorie</th><th scope="col">Poids</th><th scope="col" class="text-end">Actif</th></tr>
-        </thead>
-        <tbody>
-          {% for form in critere_formset %}
-          <tr>
-            <td>
-              {{ form.id }}
-              <span class="d-block fw-semibold">{{ form.instance.nom }}</span>
-              <span class="small text-secondary">{{ form.instance.description|default:"Description non renseignée." }}</span>
-              {% for error in form.non_field_errors %}<span class="d-block small text-danger">{{ error }}</span>{% endfor %}
-            </td>
-            <td class="small text-secondary">{{ form.instance.get_categorie_display }}</td>
-            <td>
-              {{ form.poids }}
-              {% for error in form.poids.errors %}<span class="d-block small text-danger">{{ error }}</span>{% endfor %}
-            </td>
-            <td class="text-end">
-              <div class="form-check form-switch d-inline-flex">
-                {{ form.actif }}
-                {% for error in form.actif.errors %}<span class="small text-danger ms-2">{{ error }}</span>{% endfor %}
+  </aside>
+
+  <div class="mt-admin-workspace">
+    <header class="mt-admin-topbar">
+      <div class="mt-admin-page-context"><i class="bi bi-speedometer2" aria-hidden="true"></i><span>TABLEAU DE PILOTAGE</span></div>
+      <div class="mt-vigie-user mt-admin-user">
+        <span class="d-none d-sm-inline">{{ user.username }}</span>
+        <span class="mt-vigie-avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-link btn-sm" aria-label="Déconnexion" title="Déconnexion">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <main class="mt-admin-content">
+      <section class="mt-admin-heading" aria-labelledby="admin-title">
+        <div>
+          <p class="mt-admin-eyebrow"><span aria-hidden="true"></span> PILOTAGE ET CONTRÔLE</p>
+          <h1 id="admin-title">Vue d’ensemble<span>.</span></h1>
+          <p class="mt-admin-intro">Suivi des imports, des évaluations et des paramètres MariTrust.</p>
+        </div>
+        <span class="mt-admin-date"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ date_du_jour|date:"d/m/Y" }}</span>
+      </section>
+
+      {% if messages %}
+      <section class="mt-admin-messages" aria-label="Messages système">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'success' }}" role="status" data-auto-dismiss="6000">
+          <i class="bi bi-check-circle me-2" aria-hidden="true"></i>{{ message }}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <section class="mt-admin-kpis" aria-label="Indicateurs clés">
+        <article class="mt-admin-kpi">
+          <div class="mt-admin-kpi-label"><span>Manifestes importés</span><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></div>
+          <strong>{{ manifestes_total }}</strong>
+          <small>Fichiers ANTASER enregistrés</small>
+        </article>
+        <article class="mt-admin-kpi">
+          <div class="mt-admin-kpi-label"><span>BL évalués</span><i class="bi bi-clipboard-data" aria-hidden="true"></i></div>
+          <strong>{{ bl_evalues_total }}</strong>
+          <small>Dernière évaluation retenue par BL</small>
+        </article>
+        <article class="mt-admin-kpi is-priority">
+          <div class="mt-admin-kpi-label"><span>À examiner · 30 jours</span><i class="bi bi-shield-exclamation" aria-hidden="true"></i></div>
+          <strong>{{ prioritaires_30j }}</strong>
+          <small>BL orange ou rouge</small>
+        </article>
+        <article class="mt-admin-kpi">
+          <div class="mt-admin-kpi-label"><span>Utilisateurs actifs</span><i class="bi bi-people" aria-hidden="true"></i></div>
+          <strong>{{ utilisateurs_actifs }}</strong>
+          <small>Sur {{ utilisateurs_total }} compte{{ utilisateurs_total|pluralize }}</small>
+        </article>
+      </section>
+
+      <section class="mt-admin-analytics" aria-label="Analyses opérationnelles">
+        <article class="mt-admin-panel mt-admin-trend-panel">
+          <header class="mt-admin-panel-heading">
+            <div><p class="mt-admin-overline">ACTIVITÉ</p><h2>Tendance des imports</h2><p>Manifestes reçus sur les sept derniers jours</p></div>
+            <span class="mt-admin-panel-icon"><i class="bi bi-graph-up" aria-hidden="true"></i></span>
+          </header>
+          <div class="mt-admin-trend" role="img" aria-label="Nombre de manifestes importés par jour sur les sept derniers jours">
+            {% for point in tendance %}
+            <div class="mt-admin-trend-day" aria-label="{{ point.jour|date:'l d F' }} : {{ point.total }} manifeste{{ point.total|pluralize }}">
+              <span class="mt-admin-trend-total">{{ point.total }}</span>
+              <div class="mt-admin-trend-track"><i style="height: {{ point.hauteur }}%"></i></div>
+              <span class="mt-admin-trend-label">{{ point.jour|date:"D" }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </article>
+
+        <article class="mt-admin-panel mt-admin-distribution-panel">
+          <header class="mt-admin-panel-heading">
+            <div><p class="mt-admin-overline">NIVEAUX DE RISQUE</p><h2>Répartition des orientations</h2><p>{{ evaluations_30j_total }} évaluation{{ evaluations_30j_total|pluralize }} sur 30 jours</p></div>
+            <span class="mt-admin-panel-icon"><i class="bi bi-pie-chart" aria-hidden="true"></i></span>
+          </header>
+          <div class="mt-admin-distribution">
+            {% for item in repartition_risque %}
+            <div class="mt-admin-risk-row">
+              <div><span class="mt-admin-risk-label"><i class="mt-admin-risk-dot is-{{ item.code }}" aria-hidden="true"></i>{{ item.label }}</span><strong>{{ item.total }} <small>{{ item.pourcentage }}%</small></strong></div>
+              <div class="mt-admin-progress" role="progressbar" aria-label="Orientation {{ item.label }}" aria-valuenow="{{ item.pourcentage }}" aria-valuemin="0" aria-valuemax="100">
+                <i class="is-{{ item.code }}" style="width: {{ item.pourcentage }}%"></i>
               </div>
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="4" class="py-4 text-center text-secondary">Aucun critère de scoring n’est configuré.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if critere_formset.forms %}
-    <div class="d-flex justify-content-end border-top p-3">
-      <button class="btn mt-btn-primary" type="submit"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Enregistrer les critères</button>
-    </div>
-    {% endif %}
-  </form>
-</section>
+            </div>
+            {% endfor %}
+          </div>
+        </article>
+      </section>
 
-<section class="mt-panel" aria-labelledby="users-title">
-  <header class="mt-panel-header">
-    <div>
-      <h2 class="h6 fw-semibold mb-1" id="users-title">Utilisateurs</h2>
-      <p class="small text-secondary mb-0">Comptes et rôles enregistrés dans MariTrust.</p>
-    </div>
-    <i class="bi bi-person-gear text-primary fs-5" aria-hidden="true"></i>
-  </header>
-  <div class="table-responsive">
-    <table class="table mt-table align-middle mb-0">
-      <thead>
-        <tr><th scope="col">Utilisateur</th><th scope="col">Adresse e-mail</th><th scope="col">Rôle</th><th scope="col">État</th></tr>
-      </thead>
-      <tbody>
-        {% for account in utilisateurs %}
-        <tr>
-          <td class="fw-semibold">{{ account.get_full_name|default:account.username }}</td>
-          <td class="small text-secondary">{{ account.email|default:"Adresse non renseignée" }}</td>
-          <td><span class="mt-role-chip">{{ account.get_role_display }}</span></td>
-          <td><span class="mt-status-badge{% if account.is_active %} mt-status-traite{% else %} mt-status-en_attente{% endif %}">{% if account.is_active %}Actif{% else %}Inactif{% endif %}</span></td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4" class="py-4 text-center text-secondary">Aucun utilisateur n’est enregistré.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+      <section class="mt-admin-panel mt-admin-flags" aria-labelledby="flags-title">
+        <header class="mt-admin-panel-heading">
+          <div><p class="mt-admin-overline">ENSEMBLE DES IMPORTS</p><h2 id="flags-title">BL importés par pavillon</h2><p>{{ bl_importes_total }} BL importés, tous manifestes confondus.</p></div>
+          <span class="mt-admin-panel-icon"><i class="bi bi-flag" aria-hidden="true"></i></span>
+        </header>
+        <div class="mt-admin-flag-list">
+          {% for item in bl_par_pavillon %}
+          <div class="mt-admin-flag-row">
+            <span class="mt-admin-flag-name">{{ item.label }}</span>
+            <span class="mt-admin-flag-track" role="progressbar" aria-label="{{ item.label }} : {{ item.total }} BL importés" aria-valuenow="{{ item.pourcentage }}" aria-valuemin="0" aria-valuemax="100">
+              <i style="width: {{ item.pourcentage }}%"></i>
+            </span>
+            <strong>{{ item.total }} <small>BL</small></strong>
+          </div>
+          {% empty %}
+          <p class="mt-admin-empty">Aucun connaissement importé.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="mt-admin-panel mt-admin-flows" aria-labelledby="flows-title">
+        <header class="mt-admin-panel-heading">
+          <div><p class="mt-admin-overline">DONNÉES DES 30 DERNIERS JOURS</p><h2 id="flows-title">Flux observés</h2><p>Repères descriptifs, distincts du calcul du score.</p></div>
+          <span class="mt-admin-panel-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></span>
+        </header>
+        <div class="mt-admin-flow-grid">
+          <article class="mt-admin-flow-card">
+            <h3><i class="bi bi-flag" aria-hidden="true"></i>Pavillons</h3>
+            <ul>{% for item in statistiques_operationnelles.flags %}<li><strong>{{ item.label }}</strong><span>{{ item.total }} BL · {{ item.priority_total }} prioritaires</span></li>{% empty %}<li class="is-empty">Aucune donnée exploitable.</li>{% endfor %}</ul>
+          </article>
+          <article class="mt-admin-flow-card">
+            <h3><i class="bi bi-globe2" aria-hidden="true"></i>Origines</h3>
+            <ul>{% for item in statistiques_operationnelles.origins %}<li><strong>{{ item.label }}</strong><span>{{ item.total }} BL · {{ item.priority_percentage }}% prioritaires</span></li>{% empty %}<li class="is-empty">Aucune donnée exploitable.</li>{% endfor %}</ul>
+          </article>
+          <article class="mt-admin-flow-card">
+            <h3><i class="bi bi-geo-alt" aria-hidden="true"></i>Destinations</h3>
+            <ul>{% for item in statistiques_operationnelles.destinations %}<li><strong>{{ item.label }}</strong><span>{{ item.total }} BL · {{ item.priority_percentage }}% prioritaires</span></li>{% empty %}<li class="is-empty">Aucune donnée exploitable.</li>{% endfor %}</ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="mt-admin-panel mt-admin-evaluations" id="manifestes-analyse" aria-labelledby="manifest-analysis-title">
+        <header class="mt-admin-panel-heading">
+          <div>
+            <p class="mt-admin-overline">AIDE À LA DÉCISION</p>
+            <h2 id="manifest-analysis-title">Niveau moyen par manifeste</h2>
+            <p>Les 10 manifestes les plus récents. La moyenne porte sur le score des dernières évaluations calculables de chaque BL.</p>
+          </div>
+          <span class="mt-admin-panel-icon"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i></span>
+        </header>
+        <div class="mt-admin-table-wrap">
+          <table class="mt-admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Manifeste / société</th>
+                <th scope="col">Réception</th>
+                <th scope="col">Couverture</th>
+                <th scope="col">Score moyen</th>
+                <th scope="col">Niveau moyen</th>
+                <th scope="col">BL orange / rouge</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for manifeste in manifestes_analyse %}
+              <tr>
+                <td>
+                  <strong>{{ manifeste.nom_fichier }}</strong>
+                  <small>{{ manifeste.operateur.nom|default:"Société non renseignée" }}</small>
+                </td>
+                <td>{{ manifeste.recu_le|date:"d/m/Y H:i" }}</td>
+                <td>
+                  <strong>{{ manifeste.analyse.bl_evalues }} / {{ manifeste.analyse.bl_total }} BL</strong>
+                  <small>{{ manifeste.analyse.couverture }} % · {{ manifeste.analyse.bl_non_calculables }} non calculable{{ manifeste.analyse.bl_non_calculables|pluralize }}</small>
+                </td>
+                <td>
+                  {% if manifeste.analyse.score_moyen is not None %}
+                    <span class="mt-admin-score">{{ manifeste.analyse.score_moyen }}<small>/100</small></span>
+                    <small>{{ manifeste.analyse.bl_calculables }} BL pris en compte</small>
+                  {% else %}
+                    <span class="mt-admin-score">—</span>
+                    <small>Aucun score calculable</small>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="mt-admin-risk-badge is-{{ manifeste.analyse.couleur_moyenne }}">
+                    <i aria-hidden="true"></i>{{ manifeste.analyse.niveau_moyen }}
+                  </span>
+                </td>
+                <td>{{ manifeste.analyse.bl_prioritaires }}</td>
+              </tr>
+              {% empty %}
+              <tr><td class="mt-admin-empty" colspan="6">Aucun manifeste importé.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-admin-decision-note">
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          Le niveau moyen est déduit du score moyen selon les seuils du moteur. Les BL non calculables sont exclus de la moyenne; la couverture indique la part des BL ayant une évaluation.
+        </p>
+      </section>
+
+      <section class="mt-admin-panel mt-admin-evaluations" id="evaluations" aria-labelledby="evaluations-title">
+        <header class="mt-admin-panel-heading">
+          <div><p class="mt-admin-overline">CONSULTATION EN LECTURE SEULE</p><h2 id="evaluations-title">Dernières évaluations BL</h2><p>Les actions de prise en charge restent réservées aux agents.</p></div>
+          <a class="mt-admin-text-link" href="{% url 'evaluations_manifestes_agent' %}">Ouvrir la file complète<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </header>
+        <p class="visually-hidden" data-partial-status aria-live="polite"></p>
+        <form class="mt-admin-filters" method="get" action="{% url 'espace_admin' %}" data-partial-targets="#evaluations">
+          <label class="mt-admin-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span class="visually-hidden">Rechercher un BL, une référence, un IMO ou un manifeste</span>
+            <input type="search" name="q" value="{{ recherche_bl }}" placeholder="BL, référence, IMO ou manifeste">
+          </label>
+          <label class="visually-hidden" for="admin-couleur">Filtrer par orientation</label>
+          <select id="admin-couleur" name="couleur" class="form-select" data-admin-auto-submit>
+            <option value="">Toutes les orientations</option>
+            {% for code, libelle in couleurs_evaluations %}
+            <option value="{{ code }}" {% if couleur_filtre_admin == code %}selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+          </select>
+          <button class="mt-admin-button" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i>Filtrer</button>
+          {% if recherche_bl or couleur_filtre_admin %}
+          <a class="mt-admin-reset" href="{% url 'espace_admin' %}">Réinitialiser</a>
+          {% endif %}
+        </form>
+        <div class="mt-admin-table-wrap">
+          <table class="mt-admin-table">
+            <thead><tr><th scope="col">Connaissement</th><th scope="col">Société / navire</th><th scope="col">Manifeste</th><th scope="col">Orientation</th><th scope="col">Score</th><th scope="col">Évalué le</th><th scope="col"><span class="visually-hidden">Détail</span></th></tr></thead>
+            <tbody>
+              {% for evaluation in evaluations_table %}
+              <tr>
+                <td><strong>{{ evaluation.bl.numero_bl }}</strong><small>{{ evaluation.bl.reference_sic|default:"Référence non renseignée" }}</small></td>
+                <td><strong>{{ evaluation.bl.avis_prealable.import_manifest.operateur.nom|default:"Société non renseignée" }}</strong><small>IMO {{ evaluation.bl.avis_prealable.navire.numero_imo|default:"—" }}</small></td>
+                <td>{{ evaluation.bl.avis_prealable.import_manifest.nom_fichier }}</td>
+                <td><span class="mt-admin-risk-badge is-{{ evaluation.couleur|default:'non-calculable' }}"><i aria-hidden="true"></i>{% if evaluation.couleur %}{{ evaluation.get_couleur_display }}{% else %}{{ evaluation.get_niveau_display }}{% endif %}</span></td>
+                <td><span class="mt-admin-score">{% if evaluation.score is not None %}{{ evaluation.score }}<small>/100</small>{% else %}—{% endif %}</span></td>
+                <td>{{ evaluation.calculee_le|date:"d/m/Y H:i" }}</td>
+                <td><a class="mt-admin-row-link" href="{% url 'evaluations_manifestes_agent' %}?evaluation={{ evaluation.pk }}" aria-label="Consulter le dossier {{ evaluation.bl.numero_bl }} en lecture seule"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></td>
+              </tr>
+              {% empty %}
+              <tr><td class="mt-admin-empty" colspan="7">Aucune évaluation ne correspond aux filtres.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mt-admin-panel mt-admin-criteria" id="criteres" aria-labelledby="criteria-title">
+        <header class="mt-admin-panel-heading">
+          <div><p class="mt-admin-overline">PARAMÈTRES DU MOTEUR</p><h2 id="criteria-title">Critères de scoring</h2><p>Ajustez les poids (0 à 100) et l’activation des règles.</p></div>
+          <span class="mt-admin-panel-icon"><i class="bi bi-sliders" aria-hidden="true"></i></span>
+        </header>
+        <form method="post">
+          {% csrf_token %}
+          {{ critere_formset.management_form }}
+          {% if critere_formset.non_form_errors %}<div class="alert alert-danger m-3" role="alert">{{ critere_formset.non_form_errors }}</div>{% endif %}
+          <div class="mt-admin-table-wrap">
+            <table class="mt-admin-table mt-admin-criteria-table">
+              <thead><tr><th scope="col">Critère</th><th scope="col">Catégorie</th><th scope="col">Poids</th><th scope="col">Activation</th></tr></thead>
+              <tbody>
+                {% for form in critere_formset %}
+                <tr>
+                  <td>{{ form.id }}<strong>{{ form.instance.nom }}</strong><small>{{ form.instance.description|default:"Description non renseignée." }}</small>{% if not form.instance.decisionnel %}<small class="mt-admin-informative">Informatif uniquement — exclu du score.</small>{% endif %}{% for error in form.non_field_errors %}<small class="mt-admin-form-error">{{ error }}</small>{% endfor %}</td>
+                  <td>{{ form.instance.get_categorie_display }}</td>
+                  <td><label class="visually-hidden" for="{{ form.poids.id_for_label }}">Poids de {{ form.instance.nom }}</label>{{ form.poids }}{% for error in form.poids.errors %}<small class="mt-admin-form-error">{{ error }}</small>{% endfor %}</td>
+                  <td><label class="mt-admin-switch" for="{{ form.actif.id_for_label }}"><span class="visually-hidden">Activer {{ form.instance.nom }}</span>{{ form.actif }}<i aria-hidden="true"></i></label>{% for error in form.actif.errors %}<small class="mt-admin-form-error">{{ error }}</small>{% endfor %}</td>
+                </tr>
+                {% empty %}
+                <tr><td class="mt-admin-empty" colspan="4">Aucun critère de scoring n’est configuré.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if critere_formset.forms %}
+          <div class="mt-admin-form-footer"><button class="mt-admin-button" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Enregistrer les critères</button></div>
+          {% endif %}
+        </form>
+      </section>
+
+      <section class="mt-admin-panel mt-admin-accounts" id="utilisateurs" aria-labelledby="users-title">
+        <header class="mt-admin-panel-heading">
+          <div><p class="mt-admin-overline">ACCÈS À L’APPLICATION</p><h2 id="users-title">Utilisateurs</h2><p>Comptes et rôles enregistrés dans MariTrust.</p></div>
+          <span class="mt-admin-panel-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+        </header>
+        <div class="mt-admin-table-wrap">
+          <table class="mt-admin-table">
+            <thead><tr><th scope="col">Utilisateur</th><th scope="col">Adresse e-mail</th><th scope="col">Rôle</th><th scope="col">État</th></tr></thead>
+            <tbody>
+              {% for account in utilisateurs %}
+              <tr>
+                <td><strong>{{ account.get_full_name|default:account.username }}</strong><small>{{ account.username }}</small></td>
+                <td>{{ account.email|default:"Adresse non renseignée" }}</td>
+                <td><span class="mt-admin-role-badge">{{ account.get_role_display }}</span></td>
+                <td><span class="mt-admin-status-badge{% if account.is_active %} is-active{% else %} is-inactive{% endif %}"><i aria-hidden="true"></i>{% if account.is_active %}Actif{% else %}Inactif{% endif %}</span></td>
+              </tr>
+              {% empty %}
+              <tr><td class="mt-admin-empty" colspan="4">Aucun utilisateur n’est enregistré.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="mt-admin-footer"><span><i aria-hidden="true"></i>Espace d’administration MariTrust</span><span>La décision opérationnelle reste humaine.</span></footer>
+    </main>
   </div>
-</section>
+</div>
 {% endblock %}

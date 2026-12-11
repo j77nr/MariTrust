@@ -5,35 +5,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connexion · MariTrust</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <link href="{% static 'css/maritrust.css' %}" rel="stylesheet">
 </head>
 <body>
   <div class="login-shell">
     <aside class="login-aside">
-      <a class="mt-brand text-decoration-none" href="{% url 'accueil' %}">
-        <span class="mt-brand-mark"><i class="bi bi-anchor"></i></span>
-        MariTrust
-      </a>
-      <div class="mx-auto w-100" style="max-width: 28rem">
-        <i class="bi bi-shield-check display-5 mb-4 d-block" aria-hidden="true"></i>
-        <h1 class="display-6 fw-semibold lh-sm">Une vision claire du risque, avant l’arrivée.</h1>
-        <p class="mt-4 mb-0 small lh-lg opacity-75">Environnement de démonstration du système de sûreté portuaire MariTrust.</p>
+      <div class="login-aside-copy visually-hidden">
+        <p>MariTrust</p>
+        <h1>Une vision claire du risque avant l’arrivée</h1>
+        <p>Anticipez les risques liés aux déclarations de cargaison et prenez les bonnes décisions au bon moment.</p>
       </div>
-      <p class="mb-0 small opacity-50">Accès réservé aux utilisateurs habilités</p>
     </aside>
 
     <main class="login-main">
       <section class="login-panel" aria-labelledby="login-title">
-        <div class="d-flex justify-content-center mb-4 d-md-none">
-          <a class="mt-brand text-decoration-none" href="{% url 'accueil' %}">
-            <span class="mt-brand-mark"><i class="bi bi-anchor"></i></span>
-            MariTrust
-          </a>
+        <div class="login-mobile-brand d-md-none">
+          <span class="mt-vigie-wave" aria-hidden="true">〰</span>
+          MariTrust
         </div>
-        <h2 class="h3 fw-semibold mb-1" id="login-title">Connexion</h2>
-        <p class="text-secondary small mb-4">Identifiez-vous pour accéder à votre espace.</p>
+        <div class="login-lock" aria-hidden="true"><i class="bi bi-lock"></i></div>
+        <p class="login-form-eyebrow">Votre espace MariTrust</p>
+        <h2 class="login-title" id="login-title">Bienvenue à bord.</h2>
+        <p class="login-subtitle">Ravi de vous retrouver. Connectez-vous à votre compte.</p>
 
         {% if form.errors %}
         <div class="alert alert-danger py-2" role="alert">Identifiants incorrects. Vérifiez votre nom d’utilisateur et votre mot de passe.</div>
@@ -44,13 +42,17 @@
           {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
           <div class="mb-3">
             <label class="form-label login-field-label" for="{{ form.username.id_for_label }}">Nom d’utilisateur</label>
-            <input class="form-control login-input" type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
+            <div class="login-input-wrap">
+              <i class="bi bi-person" aria-hidden="true"></i>
+              <input class="form-control login-input" type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:'' }}" placeholder="Saisissez votre identifiant" autocomplete="username" autofocus required>
+            </div>
           </div>
           <div class="mb-4">
             <label class="form-label login-field-label" for="{{ form.password.id_for_label }}">Mot de passe</label>
-            <div class="input-group">
-              <input class="form-control login-input" type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}" autocomplete="current-password" required>
-              <button class="btn btn-outline-secondary" type="button" data-password-toggle data-target="{{ form.password.id_for_label }}" aria-label="Afficher le mot de passe" aria-pressed="false">
+            <div class="login-input-wrap">
+              <i class="bi bi-lock" aria-hidden="true"></i>
+              <input class="form-control login-input" type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}" placeholder="Saisissez votre mot de passe" autocomplete="current-password" required>
+              <button class="login-password-toggle" type="button" data-password-toggle data-target="{{ form.password.id_for_label }}" aria-label="Afficher le mot de passe" aria-pressed="false">
                 <i class="bi bi-eye" aria-hidden="true"></i>
               </button>
             </div>

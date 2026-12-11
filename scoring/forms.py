@@ -1,5 +1,6 @@
 from django import forms
-from django.forms import modelformset_factory
+from django.core.exceptions import ValidationError
+from django.forms import BaseModelFormSet, modelformset_factory
 
 from .models import Critere
 
@@ -29,8 +30,28 @@ class CritereAdminForm(forms.ModelForm):
         self.fields["actif"].widget.attrs["aria-label"] = f"Activer {self.instance.nom}"
 
 
+class CritereAdminBaseFormSet(BaseModelFormSet):
+    """Empêche une configuration active dont le maximum dépasserait 100 points."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+
+        total = sum(
+            form.cleaned_data.get("poids", 0)
+            for form in self.forms
+            if form.cleaned_data.get("actif") and form.instance.decisionnel
+        )
+        if total > 100:
+            raise ValidationError(
+                "Le total des critères décisionnels actifs ne peut pas dépasser 100 points."
+            )
+
+
 CritereAdminFormSet = modelformset_factory(
     Critere,
     form=CritereAdminForm,
+    formset=CritereAdminBaseFormSet,
     extra=0,
 )

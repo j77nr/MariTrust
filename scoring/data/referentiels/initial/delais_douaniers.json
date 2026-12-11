@@ -1,0 +1,12 @@
+{
+  "source_version": "DELAIS_DOUANIERS_INITIAL_2026_11",
+  "valid_from": "2026-11-03",
+  "valid_to": null,
+  "source_url": "",
+  "records": [
+    {"code_transport": "MARITIME_CONTAINER", "libelle_transport": "Maritime - Conteneurisé (Longue distance)", "delai_heures": 24, "point_reference": "ETA", "juridiction": "EU"},
+    {"code_transport": "MARITIME_SHORTSEA", "libelle_transport": "Maritime - Short Sea (Trajet < 24h)", "delai_heures": 0, "point_reference": "DEPART_DERNIER_PORT", "juridiction": "EU"},
+    {"code_transport": "MARITIME_BREAKBULK", "libelle_transport": "Maritime - Vrac / Conventionnel (Breakbulk)", "delai_heures": 4, "point_reference": "ETA", "juridiction": "EU"},
+    {"code_transport": "ROUTIER_FERROVIAIRE", "libelle_transport": "Routier / Ferroviaire (Entrée UE)", "delai_heures": 1, "point_reference": "ETA", "juridiction": "EU"}
+  ]
+}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titre %}Page introuvable · MariTrust{% endblock %}
+{% block contenu %}
+<section class="mt-error-page" aria-labelledby="error-title">
+  <div class="mt-error-card">
+    <div class="mt-error-code" aria-hidden="true">404</div>
+    <div class="mt-error-icon" aria-hidden="true"><i class="bi bi-map"></i></div>
+    <p class="mt-error-kicker">RESSOURCE INTROUVABLE</p>
+    <h1 id="error-title" class="mt-error-title">Cette page n’existe pas</h1>
+    <p class="mt-error-copy">
+      L’adresse saisie est incorrecte ou la ressource demandée a été déplacée ou supprimée.
+      Vérifiez l’adresse ou utilisez un bouton ci-dessous pour revenir à l’application.
+    </p>
+    <div class="mt-error-actions">
+      {% if espace_url %}
+        <a class="btn mt-btn-primary" href="{% url espace_url %}">
+          <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Retour à mon espace
+        </a>
+      {% else %}
+        <a class="btn mt-btn-primary" href="{% url 'login' %}">
+          <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Se connecter
+        </a>
+      {% endif %}
+      <button class="btn btn-light" type="button" onclick="window.history.back()">
+        Page précédente
+      </button>
+    </div>
+  </div>
+</section>
+{% endblock %}

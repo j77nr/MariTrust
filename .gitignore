@@ -13,7 +13,24 @@ python-venv/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+.env
+.runtime/
 media/
+.memoire_qa/
+.security-audit/
+output/playwright/
+~$*
+
+# Optional design and soutenance material kept locally
+Landing*/
+Livrables/
+lovable/frontend/
+diagramme_classes_application.svg
+diagramme_deploiement_maritrust.svg
+sequence_cloturer_connaissement.svg
+sequence_modifier_poids_criteres.svg
+tools/build_memoire_part2.py
+trier_antaser.py
 
 # Statique
 static/CACHE/

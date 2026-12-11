@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titre %}Téléverser un manifeste · MariTrust{% endblock %}
+{% block contenu %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="mt-page-heading mb-4">
+      <div>
+        <div class="mt-upload-eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Dépôt sécurisé</div>
+        <h1 class="h2 fw-semibold mb-1">Téléverser un manifeste ANTASER</h1>
+        <p class="text-secondary mb-0">Sélectionnez le manifeste XML à transmettre.</p>
+      </div>
+    </div>
+
+    <section class="mt-panel mt-upload-panel p-4 p-md-5">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="mb-4">
+          <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+            <label for="{{ form.fichier.id_for_label }}" class="form-label fw-semibold mb-0">{{ form.fichier.label }}</label>
+            <span class="mt-upload-limit"><i class="bi bi-filetype-xml" aria-hidden="true"></i> XML · 10 Mo max.</span>
+          </div>
+          <label class="mt-upload-dropzone" for="{{ form.fichier.id_for_label }}" data-upload-dropzone>
+            <span class="mt-upload-dropzone-icon" aria-hidden="true"><i class="bi bi-file-earmark-arrow-up"></i></span>
+            <strong data-upload-title>Fichier XML ANTASER</strong>
+            <span class="text-secondary d-none" data-upload-subtitle></span>
+            <span class="mt-upload-picker"><i class="bi bi-folder2-open me-2" aria-hidden="true"></i>Choisir un fichier</span>
+            {{ form.fichier.as_widget }}
+          </label>
+          {% for error in form.fichier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mt-upload-actions">
+          <a class="btn btn-light" href="{% url 'espace_declarant' %}">
+            <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Retour aux manifestes
+          </a>
+          <button class="btn mt-btn-primary" type="submit" data-import-submit>
+            <i class="bi bi-upload me-2" aria-hidden="true"></i><span>Importer le fichier</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  (() => {
+    const form = document.querySelector('form[enctype="multipart/form-data"]');
+    const button = document.querySelector('[data-import-submit]');
+    const input = document.querySelector('input[type="file"]');
+    const dropzone = document.querySelector('[data-upload-dropzone]');
+    const title = document.querySelector('[data-upload-title]');
+    const subtitle = document.querySelector('[data-upload-subtitle]');
+    if (!form || !button || !input || !dropzone) return;
+
+    const afficherFichier = (file) => {
+      if (!file) return;
+      title.textContent = file.name;
+      subtitle.textContent = "";
+      dropzone.classList.add("is-selected");
+    };
+
+    input.addEventListener("change", () => afficherFichier(input.files && input.files[0]));
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.add("is-dragging");
+      });
+    });
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.remove("is-dragging");
+      });
+    });
+    dropzone.addEventListener("drop", (event) => {
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (!file) return;
+      if (typeof DataTransfer !== "undefined") {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+      }
+      afficherFichier(file);
+    });
+
+    form.addEventListener("submit", () => {
+      if (!form.checkValidity()) return;
+      button.disabled = true;
+      button.querySelector("span").textContent = "Réception du fichier…";
+    });
+  })();
+</script>
+{% endblock %}

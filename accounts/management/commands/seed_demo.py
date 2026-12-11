@@ -1,42 +1,89 @@
-from django.core.management.base import BaseCommand
+# ─── COMMANDE : seed_demo ──────────────────────────────────────────────────────
+"""
+Commande de gestion : création de données de démonstration.
 
-from accounts.models import Utilisateur
+Crée (de façon idempotente) :
+- Un opérateur (société) de test
+- 3 comptes : déclarant1 (déclarant), agent1 (agent), admin1 (admin)
+- 4 ports d'escale avec des niveaux de risque variés
+- 11 critères de scoring paramétrés
+
+Chaque création utilise get_or_create(code=…) → re-exécution sans doublons.
+"""
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from accounts.audit import journaliser_authentification
+from accounts.models import JournalAuditAuthentification, Utilisateur
 from declarations.models import Operateur, PortEscale
+from scoring.catalogue import CATALOGUE_CRITERES_EFFECTIFS
 from scoring.models import Critere
 
-CRITERES = [
-    ("Poids incohérent avec le type de conteneur", "poids_conteneur", "cargaison", 25),
-    ("Marchandise sensible", "marchandise_sensible", "cargaison", 20),
-    ("Marchandise inhabituelle pour la route", "route_inhabituelle", "cargaison", 15),
-    ("Valeur déclarée très inférieure au marché", "valeur_sous_evaluee", "cargaison", 15),
-    ("Escale dans un port à risque (par port)", "port_a_risque", "navire", 15),
-    ("Changement de pavillon récent", "pavillon_recent", "navire", 20),
-    ("Infractions passées du navire (par infraction)", "infractions_navire", "navire", 10),
-    ("Anomalie du signal AIS", "anomalie_ais", "navire", 25),
-    ("Opérateur inconnu", "operateur_inconnu", "operateur", 20),
-    ("Déclaration trop proche de l'arrivée", "declaration_tardive", "operateur", 15),
-    ("Documents incohérents entre eux", "documents_incoherents", "operateur", 25),
-    ("Moyen de paiement atypique", "paiement_atypique", "operateur", 15),
-]
-
-
 class Command(BaseCommand):
-    help = "Crée des données de démonstration : comptes, société, ports, critères."
+    """Commande de gestion : création de données de démonstration idempotente."""
+    help = "Creer des donnees de demonstration (comptes, societe, ports, criteres)."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--allow-demo",
+            action="store_true",
+            help="Autorise explicitement la création des données de démonstration.",
+        )
 
     def handle(self, *args, **options):
+        """Exécute la création des données de demo (idempotente via get_or_create)."""
+        if not settings.DEBUG:
+            raise CommandError(
+                "seed_demo est réservé à un environnement de démonstration avec DEBUG=True."
+            )
+        if not options["allow_demo"]:
+            raise CommandError(
+                "Passez --allow-demo pour confirmer la création explicite des données de démonstration."
+            )
+
+        # 1) Société / opérateur de test (liée aux comptes déclarant)
         societe, _ = Operateur.objects.get_or_create(
             nom="Société Démo Consignation", defaults={"statut": "connu"})
+
+        # 2) 3 comptes : déclarant (lié à la société), agent (sans société), admin
         comptes = [("declarant1", "declarant", societe), ("agent1", "agent", None), ("admin1", "admin", None)]
         for username, role, soc in comptes:
-            u, created = Utilisateur.objects.get_or_create(
-                username=username, defaults={"role": role, "societe": soc, "is_staff": role == "admin"})
-            if created:
-                u.set_password("demo1234")
-                u.save()
+            with transaction.atomic():
+                u, created = Utilisateur.objects.get_or_create(
+                    username=username,
+                    defaults={
+                        "role": role,
+                        "societe": soc,
+                        "is_staff": role == "admin",
+                        "must_change_password": False,
+                    },
+                )
+                if created:
+                    u.set_password("demo1234")
+                    u.must_change_password = False
+                    u.save(update_fields=("password", "must_change_password"))
+                    journaliser_authentification(
+                        JournalAuditAuthentification.Action.CREATION_COMPTE,
+                        None,
+                        u,
+                        auteur_identifiant="seed_demo",
+                    )
+                elif u.must_change_password:
+                    u.must_change_password = False
+                    u.save(update_fields=("must_change_password",))
+
+        # 3) Ports d'escale avec niveau de risque (poids utilisé par le scoring)
         ports = [("Lomé", "Togo", "faible"), ("Abidjan", "Côte d'Ivoire", "faible"),
                  ("Lagos", "Nigeria", "moyen"), ("Port fictif à risque", "Pays test", "eleve")]
         for nom, pays, risque in ports:
             PortEscale.objects.get_or_create(nom=nom, pays=pays, defaults={"niveau_risque": risque})
-        for nom, code, cat, poids in CRITERES:
-            Critere.objects.get_or_create(code=code, defaults={"nom": nom, "categorie": cat, "poids": poids})
+
+        # 4) Les sept critères MariTrust ; une configuration déjà présente
+        # conserve ses paramètres grâce au get_or_create sur le code.
+        for configuration in CATALOGUE_CRITERES_EFFECTIFS:
+            code = configuration["code"]
+            defaults = {cle: valeur for cle, valeur in configuration.items() if cle != "code"}
+            Critere.objects.get_or_create(code=code, defaults=defaults)
+
         self.stdout.write(self.style.SUCCESS("Données de démonstration créées (mot de passe : demo1234)."))

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}Formulaire expiré · MariTrust{% endblock %}
+{% block contenu %}
+<section class="mt-error-page" aria-labelledby="csrf-error-title">
+  <div class="mt-error-card">
+    <div class="mt-error-code" aria-hidden="true">403</div>
+    <div class="mt-error-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></div>
+    <p class="mt-error-kicker">FORMULAIRE NON TRANSMIS</p>
+    <h1 id="csrf-error-title" class="mt-error-title">La vérification de sécurité a échoué</h1>
+    <p class="mt-error-copy">
+      Le formulaire a peut-être été ouvert avant votre dernière connexion ou sa session a expiré.
+      Rechargez le formulaire, puis sélectionnez et envoyez à nouveau votre fichier.
+      Utilisez la même adresse du début à la fin (par exemple, toujours 127.0.0.1 ou toujours localhost).
+    </p>
+    <div class="mt-error-actions">
+      {% if user.is_authenticated and user.role == "declarant" %}
+        <a class="btn mt-btn-primary" href="{% url 'declarations:televerser_manifeste' %}">
+          <i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>Recharger le formulaire
+        </a>
+        <a class="btn btn-light" href="{% url 'espace_declarant' %}">Retour aux manifestes</a>
+      {% else %}
+        <a class="btn mt-btn-primary" href="{% url 'login' %}">
+          <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Se connecter
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

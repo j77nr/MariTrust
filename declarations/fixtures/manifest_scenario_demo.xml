@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Interchanges id="INT-MARITRUST-DEMO" from="APLFW" to="ANTASER">
+  <MessageSet id="MSG-MARITRUST-DEMO" date="18/11/2026 10:00:00">
+    <Messages>
+      <Notification id="DAD-MARITRUST-DEMO" type="DAD" action="CREATE">
+        <liste-apd>
+          <apd>
+            <reference-mani sic="APD-MARITRUST-DEMO" />
+            <voyage-mani atp="VOYAGE-DEMO" sic="DEMO" />
+            <navire-mani nom="Navire de demonstration" pav="FR" lloyd="9074729" />
+            <principal-mani-lieu>
+              <principal-mani type="BL" arm="DEMO" num="DEMO-BL-001" sic="DEMO-001">
+                <equipement-mani id="DEMO-CONT-001" tare="3700" nb="1" code="45G1" poids="14000">
+                  <lmarchandise-mani sic="DEMO-MARCH-001" eqd="DEMO-CONT-001" nb="10" code="PK" poids="10300">
+                    <description>Pieces detachees pour equipements agricoles</description>
+                  </lmarchandise-mani>
+                </equipement-mani>
+                <lieux-mani first="FRMRS" last="TNRDS" pod="TNRDS" lastpod="TNRDS" fin="TGLFW" />
+                <shipper-mani ids="DEMO-EXP-001" nameaddress1="Exportateur fictif" />
+                <consignee-mani ids="DEMO-DEST-001" nameaddress1="Importateur fictif" />
+                <notifyOne-mani ids="DEMO-NOTIFY-001" name1="Consignataire fictif" />
+              </principal-mani>
+              <principal-mani type="BL" arm="DEMO" num="DEMO-BL-002" sic="DEMO-002">
+                <equipement-mani id="DEMO-CONT-002" tare="3700" nb="1" code="45G1" poids="18500">
+                  <lmarchandise-mani sic="DEMO-MARCH-002" eqd="DEMO-CONT-002" nb="20" code="PK" poids="14800" poidsnet="14800">
+                    <description>FAK</description>
+                  </lmarchandise-mani>
+                  <dgx-mani classe="3" un="1263" />
+                </equipement-mani>
+                <lieux-mani first="FRMRS" last="TNRDS" pod="TNRDS" lastpod="TNRDS" fin="TGLFW" />
+                <shipper-mani ids="DEMO-EXP-002" nameaddress1="Exportateur fictif" />
+                <consignee-mani ids="DEMO-DEST-002" nameaddress1="Importateur fictif" />
+                <notifyOne-mani ids="DEMO-NOTIFY-002" name1="Consignataire fictif" />
+              </principal-mani>
+              <principal-mani type="BL" arm="DEMO" num="DEMO-BL-003" sic="DEMO-003">
+                <equipement-mani id="DEMO-CONT-003" tare="3700" nb="1" code="45G1" poids="12100">
+                  <lmarchandise-mani sic="DEMO-MARCH-003" eqd="DEMO-CONT-003" nb="5" code="PK" poids="8400" poidsnet="8400">
+                    <description>FAK</description>
+                  </lmarchandise-mani>
+                  <dgx-mani classe="2" un="1950" />
+                </equipement-mani>
+                <lieux-mani first="FRMRS" last="TNRDS" pod="TNRDS" lastpod="TNRDS" fin="TGLFW" />
+                <shipper-mani ids="DEMO-EXP-003" nameaddress1="Exportateur fictif" />
+                <consignee-mani ids="DEMO-DEST-003" nameaddress1="TO ORDER" />
+              </principal-mani>
+              <principal-mani type="BL" arm="DEMO" num="DEMO-BL-004" sic="DEMO-004">
+                <equipement-mani id="DEMO-CONT-004" tare="3700" nb="1" code="45G1" poids="40000">
+                  <lmarchandise-mani sic="DEMO-MARCH-004" eqd="DEMO-CONT-004" nb="2" code="PK" poids="5000" poidsnet="5000">
+                    <description>FAK</description>
+                  </lmarchandise-mani>
+                  <dgx-mani classe="3" un="1263" />
+                </equipement-mani>
+                <lieux-mani first="FRMRS" last="TNRDS" pod="TNRDS" lastpod="TNRDS" fin="TGLFW" />
+                <shipper-mani ids="DEMO-EXP-004" nameaddress1="Exportateur fictif" />
+                <consignee-mani ids="DEMO-DEST-004" nameaddress1="TO ORDER" />
+              </principal-mani>
+            </principal-mani-lieu>
+          </apd>
+        </liste-apd>
+      </Notification>
+    </Messages>
+  </MessageSet>
+</Interchanges>
