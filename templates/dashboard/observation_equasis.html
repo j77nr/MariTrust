@@ -32,7 +32,7 @@
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
         {% for field in form %}
-        <div class="mb-3">
+        <div class="mb-3"{% if field.name == "date_evenement" or field.name == "autorite_source" %} data-psc-event-field{% endif %}>
           <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
           {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
@@ -74,4 +74,27 @@
     </article>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const constat = document.getElementById("id_constat_psc");
+    const eventFields = document.querySelectorAll("[data-psc-event-field]");
+    if (!constat || !eventFields.length) return;
+
+    const updateEventFields = () => {
+      const noEventFound = constat.value === "aucun_evenement";
+      eventFields.forEach((container) => {
+        const input = container.querySelector("input, select, textarea");
+        if (!input) return;
+        input.disabled = noEventFound;
+        if (noEventFound) input.value = "";
+      });
+    };
+
+    constat.addEventListener("change", updateEventFields);
+    updateEventFields();
+  })();
+</script>
 {% endblock %}

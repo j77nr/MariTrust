@@ -579,6 +579,27 @@ class EvaluationsManifestesAgentTests(TestCase):
 
         self.assertEqual(self.bl_vert.observations_equasis.count(), 2)
 
+    def test_aucun_evenement_ignore_et_efface_les_details_evenement(self):
+        self.client.force_login(self.agent)
+        url = reverse("observation_equasis_agent", args=[self.bl_vert.pk])
+
+        response = self.client.post(
+            url,
+            {
+                "correspondance_imo": "confirmee",
+                "constat_psc": "aucun_evenement",
+                "date_evenement": (timezone.localdate() - timedelta(days=1)).isoformat(),
+                "autorite_source": "Abuja MoU",
+                "date_consultation": timezone.localdate().isoformat(),
+                "commentaire": "Aucun événement pertinent trouvé.",
+            },
+        )
+
+        self.assertRedirects(response, url)
+        observation = self.bl_vert.observations_equasis.get()
+        self.assertIsNone(observation.date_evenement)
+        self.assertEqual(observation.autorite_source, "")
+
     def test_constat_de_detention_exige_un_imo_confirme_date_et_autorite(self):
         self.client.force_login(self.agent)
         url = reverse("observation_equasis_agent", args=[self.bl_vert.pk])

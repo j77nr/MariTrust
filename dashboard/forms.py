@@ -63,6 +63,9 @@ class ObservationEquasisForm(forms.ModelForm):
                 self.add_error("date_evenement", "Indiquez la date de l'événement rapporté.")
             if not authority:
                 self.add_error("autorite_source", "Indiquez l'autorité PSC consultée.")
+        elif finding == ObservationEquasis.ConstatPSC.AUCUN_EVENEMENT:
+            cleaned_data["date_evenement"] = None
+            cleaned_data["autorite_source"] = ""
         elif event_date:
             self.add_error(
                 "date_evenement",
