@@ -175,8 +175,14 @@ montre le scoring, la priorisation, le détail explicable et la traçabilité du
 parcours Agent.
 
 ## Base de données
-Par défaut SQLite (rien à installer). Pour PostgreSQL, définir avant de lancer :
-`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
+L'environnement actuel est configuré pour utiliser PostgreSQL. Renseignez
+`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` et `DB_PORT` dans l'environnement
+du processus (ou dans `.env`) pour sélectionner cette base.
+
+Si `DB_NAME` n'est pas défini, MariTrust utilise SQLite dans `db.sqlite3`, ce qui
+reste pratique pour un développement local simple. Pour une instance de
+démonstration hébergée ou un déploiement avec plusieurs processus, utilisez
+PostgreSQL.
 
 ## Temps réel
 Sans Redis, Channels utilise une couche en mémoire (suffisant pour développer).
